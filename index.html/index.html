@@ -318,7 +318,7 @@ if ('serviceWorker' in navigator) {
   });
 }
 
-const STORAGE_KEY = 'teacher_class_app_v4';
+const STORAGE_KEY = 'teacher_class_app_v5';
 const CATEGORIES = [
   { key: 'Written Works', short: 'WW', defaultWeight: 20 },
   { key: 'Oral', short: 'Oral', defaultWeight: 10 },
@@ -348,11 +348,12 @@ function updateNetworkBanner() {
     : 'Offline mode: All changes save safely on this device. Sync when back in signal.';
 }
 
+// Ensures every student on a recorded date has an explicit status ('Present' by default)
 function ensureDateRecorded(cls, dateKey, shouldPersist = true) {
-  if (!cls || !dateKey || !cls.students || cls.students.length === 0) return;
-  if (!cls.attendance) cls.attendance = {};
+  if (!cls || !dateKey || !Array.isArray(cls.students) || cls.students.length === 0) return;
+  if (!cls.attendance || typeof cls.attendance !== 'object') cls.attendance = {};
   let changed = false;
-  if (!cls.attendance[dateKey]) {
+  if (!cls.attendance[dateKey] || typeof cls.attendance[dateKey] !== 'object') {
     cls.attendance[dateKey] = {};
     changed = true;
   }
@@ -574,7 +575,8 @@ function importExcel(event) {
 
     const dateKey = document.getElementById('attDate').value;
     if (dateKey && cls.students.length > 0) {
-      if (!cls.attendance[dateKey]) cls.attendance[dateKey] = {};
+      if (!cls.attendance) cls.attendance = {};
+      cls.attendance[dateKey] = {};
       parsed.forEach(s => {
         cls.attendance[dateKey][s.id] = s.initialStatus || 'Present';
       });
@@ -600,7 +602,7 @@ function getStudentAttendanceStats(cls, studentId) {
   let present = 0, absent = 0, late = 0, excused = 0, totalDays = 0;
   dates.forEach(d => {
     const dayRecord = cls.attendance[d];
-    if (dayRecord) {
+    if (dayRecord && typeof dayRecord === 'object') {
       totalDays++;
       const st = dayRecord[studentId] || 'Present';
       if (st === 'Present') present++;
@@ -630,6 +632,7 @@ function resetAllPresentForDate() {
   const cls = getActiveClass();
   const dateKey = document.getElementById('attDate').value;
   if (!cls || !dateKey || cls.students.length === 0) return;
+  if (!cls.attendance) cls.attendance = {};
   cls.attendance[dateKey] = {};
   cls.students.forEach(s => {
     cls.attendance[dateKey][s.id] = 'Present';
