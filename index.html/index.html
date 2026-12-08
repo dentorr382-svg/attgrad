@@ -2,141 +2,289 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
   <meta name="theme-color" content="#2563eb">
   <link rel="manifest" href="./manifest.json">
-  <title>Class Attendance & Gradebook</title>
+  <title>Classroom Attendance & Gradebook</title>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
-    * { box-sizing: border-box; }
-    body { font-family: Arial, sans-serif; margin: 0; padding: 14px; background: #f4f6f8; color: #1f2937; }
-    .app { max-width: 1120px; margin: 0 auto; }
-    .card { background: #fff; border-radius: 10px; padding: 16px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
-    h1, h2, h3 { margin-top: 0; }
-    .row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; align-items: center; }
-    input, select, button { padding: 10px; font-size: 15px; border-radius: 6px; border: 1px solid #cbd5e1; }
-    input, select { flex: 1 1 170px; }
-    button { background: #2563eb; color: #fff; border: none; font-weight: bold; cursor: pointer; min-height: 42px; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      margin: 0;
+      padding: 10px;
+      background: #f1f5f9;
+      color: #0f172a;
+      font-size: 15px;
+    }
+    .app { max-width: 1120px; margin: 0 auto; padding-bottom: 28px; }
+    .card {
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+    }
+    h1 { font-size: 20px; margin: 0 0 6px 0; }
+    h2 { font-size: 18px; margin: 0 0 10px 0; }
+    h3 { font-size: 15px; margin: 0 0 8px 0; color: #334155; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; align-items: center; }
+    .between { justify-content: space-between; }
+
+    /* 16px font prevents mobile browsers from auto-zooming on focus */
+    input, select, button {
+      padding: 11px 12px;
+      font-size: 16px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      min-height: 46px;
+    }
+    input, select { flex: 1 1 180px; background: #ffffff; color: #0f172a; }
+    button {
+      background: #2563eb;
+      color: #ffffff;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    button:active { opacity: 0.85; transform: scale(0.99); }
     button.secondary { background: #475569; }
     button.success { background: #15803d; }
+    button.danger { background: #dc2626; }
     button.active-tab { background: #0f172a; }
-    .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { border: 1px solid #e2e8f0; padding: 7px; text-align: left; white-space: nowrap; }
-    th { background: #f8fafc; }
-    .badge { padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: bold; }
+
+    .tab-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+
+    .class-item {
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: #f8fafc;
+    }
+    .class-title { font-size: 16px; font-weight: 700; color: #0f172a; }
+    .class-sub { font-size: 13px; color: #475569; margin-top: 2px; }
+    .class-actions { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; }
+
+    .table-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td {
+      border-bottom: 1px solid #e2e8f0;
+      border-right: 1px solid #e2e8f0;
+      padding: 8px 7px;
+      text-align: left;
+      white-space: nowrap;
+    }
+    th { background: #f8fafc; font-weight: 700; color: #334155; }
+    th.sticky-col, td.sticky-col {
+      position: sticky;
+      left: 0;
+      z-index: 2;
+      background: #ffffff;
+      box-shadow: 2px 0 4px rgba(0, 0, 0, 0.04);
+      max-width: 155px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    th.sticky-col { background: #f8fafc; z-index: 3; }
+
+    .badge { padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; }
     .boy { background: #dbeafe; color: #1d4ed8; }
     .girl { background: #fce7f3; color: #be185d; }
-    .info-pill { background: #eff6ff; color: #1e40af; padding: 6px 12px; border-radius: 8px; font-size: 13px; font-weight: bold; }
-    .score-input { width: 68px; padding: 5px; font-size: 13px; }
-    .weight-box { display: flex; flex-direction: column; flex: 1 1 130px; font-size: 12px; font-weight: bold; }
-    .weight-box input { width: 100%; margin-top: 4px; padding: 7px; font-size: 14px; }
-    .status-msg { font-size: 13px; color: #334155; }
+
+    .att-select {
+      min-height: 40px;
+      padding: 6px 8px;
+      font-size: 15px;
+      font-weight: 600;
+      min-width: 112px;
+    }
+    .att-Present { background: #dcfce7; color: #166534; border-color: #86efac; }
+    .att-Absent { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+    .att-Late { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+    .att-Excused { background: #e0e7ff; color: #3730a3; border-color: #a5b4fc; }
+
+    .info-pill {
+      background: #eff6ff;
+      color: #1e40af;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      display: inline-block;
+    }
+    .score-input { width: 72px; min-height: 40px; padding: 6px; font-size: 16px; text-align: center; }
+    .weight-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 10px; }
+    .weight-box { display: flex; flex-direction: column; font-size: 12px; font-weight: 700; color: #334155; }
+    .weight-box input { width: 100%; margin-top: 4px; min-height: 42px; padding: 6px 8px; }
+    .status-msg { font-size: 13px; color: #475569; line-height: 1.4; }
+    .summary-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: #f8fafc;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+
+    @media (min-width: 640px) {
+      body { padding: 16px; }
+      .class-item { flex-direction: row; align-items: center; }
+      .class-actions { display: flex; }
+      .weight-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (max-width: 639px) {
+      .mobile-full { width: 100%; flex: 1 1 100%; }
+    }
   </style>
 </head>
 <body>
 <div class="app">
-  <div class="card">
-    <h1>Classroom Attendance & Gradebook</h1>
 
-    <div class="row">
-      <input type="text" id="newClassName" placeholder="Section / Class Name (e.g., Rizal)">
-      <select id="newGradeLevel">
-        <option value="">-- Select Grade Level --</option>
-        <option value="Grade 1">Grade 1</option>
-        <option value="Grade 2">Grade 2</option>
-        <option value="Grade 3">Grade 3</option>
-        <option value="Grade 4">Grade 4</option>
-        <option value="Grade 5">Grade 5</option>
-        <option value="Grade 6">Grade 6</option>
-        <option value="Grade 7">Grade 7</option>
-        <option value="Grade 8">Grade 8</option>
-        <option value="Grade 9">Grade 9</option>
-        <option value="Grade 10">Grade 10</option>
-        <option value="Grade 11">Grade 11 (SHS)</option>
-        <option value="Grade 12">Grade 12 (SHS)</option>
-      </select>
-      <select id="newSubject" onchange="toggleCustomSubjectInput()">
-        <option value="">-- Select Subject --</option>
-        <option value="English">English</option>
-        <option value="Filipino">Filipino</option>
-        <option value="Mathematics">Mathematics</option>
-        <option value="Science">Science</option>
-        <option value="Araling Panlipunan">Araling Panlipunan</option>
-        <option value="MAPEH">MAPEH</option>
-        <option value="TLE / EPP">TLE / EPP</option>
-        <option value="Edukasyon sa Pagpapakatao (EsP) / GMRC">Edukasyon sa Pagpapakatao (EsP) / GMRC</option>
-        <option value="Other">Other (Custom Subject)</option>
-      </select>
-      <input type="text" id="customSubject" placeholder="Type Subject Name" style="display:none;">
-      <button onclick="createClass()">Create Classroom</button>
+  <!-- MAIN HOME PAGE -->
+  <div id="mainPage">
+    <div class="card">
+      <h1>Classroom Attendance &amp; Gradebook</h1>
+      <div id="netStatus" class="status-msg">Offline-ready on device. Sync to Google Sheets when signal is available.</div>
     </div>
 
-    <div class="row">
-      <select id="classSelect" onchange="selectClass(this.value)"></select>
-      <span id="activeClassMeta" class="info-pill" style="display:none;"></span>
+    <div class="card">
+      <h2>1. My Classrooms</h2>
+      <div id="classListContainer"></div>
     </div>
 
-    <div class="row">
-      <label style="font-size:14px; flex: 1 1 320px;">
-        <strong>Upload Student Roster (.xlsx / .csv — Boys first, then Girls):</strong><br>
-        <input type="file" id="excelFile" accept=".xlsx,.xls,.csv" onchange="importExcel(event)" style="width:100%; margin-top:4px;">
-      </label>
-      <button type="button" class="secondary" onclick="downloadStudentTemplate()">Download Excel/CSV Template</button>
+    <div class="card">
+      <h2>2. Add a New Classroom</h2>
+      <div class="row">
+        <input class="mobile-full" type="text" id="newClassName" placeholder="Section / Class Name (e.g., Rizal)">
+        <select class="mobile-full" id="newGradeLevel">
+          <option value="">-- Select Grade Level --</option>
+          <option value="Grade 1">Grade 1</option>
+          <option value="Grade 2">Grade 2</option>
+          <option value="Grade 3">Grade 3</option>
+          <option value="Grade 4">Grade 4</option>
+          <option value="Grade 5">Grade 5</option>
+          <option value="Grade 6">Grade 6</option>
+          <option value="Grade 7">Grade 7</option>
+          <option value="Grade 8">Grade 8</option>
+          <option value="Grade 9">Grade 9</option>
+          <option value="Grade 10">Grade 10</option>
+          <option value="Grade 11">Grade 11 (SHS)</option>
+          <option value="Grade 12">Grade 12 (SHS)</option>
+        </select>
+        <select class="mobile-full" id="newSubject" onchange="toggleCustomSubjectInput()">
+          <option value="">-- Select Subject --</option>
+          <option value="English">English</option>
+          <option value="Filipino">Filipino</option>
+          <option value="Mathematics">Mathematics</option>
+          <option value="Science">Science</option>
+          <option value="Araling Panlipunan">Araling Panlipunan</option>
+          <option value="MAPEH">MAPEH</option>
+          <option value="TLE / EPP">TLE / EPP</option>
+          <option value="Edukasyon sa Pagpapakatao (EsP) / GMRC">Edukasyon sa Pagpapakatao (EsP) / GMRC</option>
+          <option value="Other">Other (Custom Subject)</option>
+        </select>
+        <input class="mobile-full" type="text" id="customSubject" placeholder="Type Subject Name" style="display:none;">
+        <button class="mobile-full" onclick="createClass()">+ Create Classroom</button>
+      </div>
     </div>
 
-    <div class="row">
-      <input type="url" id="scriptUrl" placeholder="Paste Google Apps Script Web App URL (https://script.google.com/macros/s/.../exec)" onchange="saveScriptUrl()">
-      <button class="success" onclick="syncAllToSheet()">Sync to Google Sheets</button>
+    <div class="card">
+      <h2>3. Google Sheets Sync (When Online)</h2>
+      <div class="row">
+        <input class="mobile-full" type="url" id="scriptUrl" placeholder="Paste Google Apps Script /exec URL" onchange="saveScriptUrl()">
+        <button class="success mobile-full" onclick="syncAllClassesToSheet()">Sync All Classes Now</button>
+      </div>
+      <div id="homeSyncStatus" class="status-msg">Saved locally on your phone even with no signal.</div>
     </div>
-    <div id="syncStatus" class="status-msg">Stored locally offline. Connect and click Sync to push to Google Sheets.</div>
   </div>
 
-  <div class="card" id="workspace" style="display:none;">
-    <div class="row">
-      <button id="tabAtt" class="active-tab" onclick="switchTab('attendance')">Attendance</button>
-      <button id="tabGrades" class="secondary" onclick="switchTab('grades')">Grades</button>
+  <!-- CLASSROOM WORKSPACE PAGE -->
+  <div id="classroomPage" style="display:none;">
+    <div class="card">
+      <div class="row between">
+        <button type="button" class="secondary mobile-full" onclick="saveAndReturnHome()">&larr; Done / Back to Main Page</button>
+        <span id="activeClassMeta" class="info-pill mobile-full"></span>
+      </div>
+
+      <div class="tab-bar">
+        <button id="tabAtt" class="active-tab" onclick="switchTab('attendance')">Attendance</button>
+        <button id="tabGrades" class="secondary" onclick="switchTab('grades')">Grades</button>
+      </div>
+
+      <div class="row">
+        <button class="success mobile-full" onclick="syncActiveClassToSheet()">Sync This Class to Sheet</button>
+      </div>
+      <div id="classSyncStatus" class="status-msg">Auto-saves on device. Present is counted automatically.</div>
+
+      <details style="margin-top:10px; border-top:1px solid #e2e8f0; padding-top:10px;">
+        <summary style="font-weight:700; cursor:pointer; padding:4px 0;">Upload Student Roster (.xlsx / .csv) or Get Template</summary>
+        <div class="row" style="margin-top:10px;">
+          <input class="mobile-full" type="file" id="excelFile" accept=".xlsx,.xls,.csv" onchange="importExcel(event)">
+          <button type="button" class="secondary mobile-full" onclick="downloadStudentTemplate()">Download Excel/CSV Template</button>
+        </div>
+      </details>
     </div>
 
-    <div id="attendanceSection">
+    <!-- ATTENDANCE -->
+    <div class="card" id="attendanceSection">
       <h2>Attendance</h2>
       <div class="row">
-        <input type="date" id="attDate">
-        <button onclick="recordAttendanceSession()">Save / Update Date</button>
+        <input class="mobile-full" type="date" id="attDate" onchange="onAttendanceDateChange()">
+        <button class="secondary mobile-full" onclick="resetAllPresentForDate()">Reset All to Present</button>
+        <button class="success mobile-full" onclick="saveAndReturnHome()">Save &amp; Back to Main Page</button>
       </div>
+
+      <div id="todaySummaryStrip" class="summary-strip"></div>
+
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
               <th>#</th>
-              <th>Student Name</th>
+              <th class="sticky-col">Student Name</th>
               <th>Sex</th>
               <th>Today's Status</th>
               <th>P</th>
               <th>A</th>
               <th>L</th>
               <th>E</th>
-              <th>Absence %</th>
+              <th>Abs %</th>
             </tr>
           </thead>
           <tbody id="attendanceBody"></tbody>
         </table>
       </div>
+      <div class="row" style="margin-top:14px;">
+        <button type="button" class="success mobile-full" onclick="saveAndReturnHome()">&larr; Done / Back to Main Page</button>
+      </div>
     </div>
 
-    <div id="gradesSection" style="display:none;">
-      <h2>Grades & DepEd Transmutation</h2>
+    <!-- GRADES -->
+    <div class="card" id="gradesSection" style="display:none;">
+      <h2>Grades &amp; DepEd Transmutation</h2>
 
-      <h3>Component Weights (Total should equal 100%)</h3>
-      <div class="row" id="weightsRow"></div>
-      <div class="row">
-        <button class="secondary" onclick="applyRecommendedWeightsForClass()">Auto-Fill Weights for Grade & Subject</button>
-        <span id="weightTotalLabel" class="status-msg"></span>
-      </div>
+      <details style="margin-bottom:12px; border:1px solid #e2e8f0; border-radius:8px; padding:10px;">
+        <summary style="font-weight:700; cursor:pointer;">Component Weights (<span id="weightTotalLabel">Total: 100%</span>)</summary>
+        <div class="weight-grid" id="weightsRow" style="margin-top:10px;"></div>
+        <button class="secondary mobile-full" onclick="applyRecommendedWeightsForClass()">Auto-Fill Weights for Grade &amp; Subject</button>
+      </details>
 
       <h3>Add Grade Item</h3>
       <div class="row">
-        <select id="gradeCategory">
+        <select class="mobile-full" id="gradeCategory">
           <option value="Written Works">Written Works</option>
           <option value="Oral">Oral</option>
           <option value="Performance Task">Performance Task</option>
@@ -144,9 +292,9 @@
           <option value="Summative 2">Summative 2</option>
           <option value="Exam">Exam</option>
         </select>
-        <input type="text" id="itemTitle" placeholder="Item Title (e.g., WW 1, Oral 1, PT 1)">
-        <input type="number" id="itemMaxScore" placeholder="Max Score (HPS)" min="1" step="any">
-        <button onclick="addGradeItem()">+ Add Grade Item</button>
+        <input class="mobile-full" type="text" id="itemTitle" placeholder="Item Title (e.g., WW 1, Oral 1, PT 1)">
+        <input class="mobile-full" type="number" id="itemMaxScore" placeholder="Max Score (HPS)" min="1" step="any">
+        <button class="mobile-full" onclick="addGradeItem()">+ Add Grade Item</button>
       </div>
 
       <div class="table-wrap">
@@ -155,16 +303,22 @@
           <tbody id="gradesBody"></tbody>
         </table>
       </div>
+      <div class="row" style="margin-top:14px;">
+        <button type="button" class="secondary mobile-full" onclick="saveAndReturnHome()">&larr; Done / Back to Main Page</button>
+      </div>
     </div>
   </div>
+
 </div>
 
 <script>
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js');
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
 }
 
-const STORAGE_KEY = 'teacher_class_app_v3';
+const STORAGE_KEY = 'teacher_class_app_v4';
 const CATEGORIES = [
   { key: 'Written Works', short: 'WW', defaultWeight: 20 },
   { key: 'Oral', short: 'Oral', defaultWeight: 10 },
@@ -175,6 +329,7 @@ const CATEGORIES = [
 ];
 
 let db = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{"classes": [], "activeClassId": null, "scriptUrl": ""}');
+let currentView = 'main';
 
 function saveDb() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
@@ -185,8 +340,78 @@ function saveScriptUrl() {
   saveDb();
 }
 
-function setStatus(msg) {
-  document.getElementById('syncStatus').textContent = msg;
+function updateNetworkBanner() {
+  const el = document.getElementById('netStatus');
+  if (!el) return;
+  el.textContent = navigator.onLine
+    ? 'Online: Ready to sync with Google Sheets.'
+    : 'Offline mode: All changes save safely on this device. Sync when back in signal.';
+}
+
+function ensureDateRecorded(cls, dateKey, shouldPersist = true) {
+  if (!cls || !dateKey || !cls.students || cls.students.length === 0) return;
+  if (!cls.attendance) cls.attendance = {};
+  let changed = false;
+  if (!cls.attendance[dateKey]) {
+    cls.attendance[dateKey] = {};
+    changed = true;
+  }
+  cls.students.forEach(s => {
+    if (!cls.attendance[dateKey][s.id]) {
+      cls.attendance[dateKey][s.id] = 'Present';
+      changed = true;
+    }
+  });
+  if (changed && shouldPersist) saveDb();
+}
+
+function onAttendanceDateChange() {
+  const cls = getActiveClass();
+  const dateKey = document.getElementById('attDate').value;
+  if (cls && dateKey) {
+    ensureDateRecorded(cls, dateKey, true);
+  }
+  renderAttendance();
+}
+
+function goToMainPage() {
+  currentView = 'main';
+  renderApp();
+  window.scrollTo(0, 0);
+}
+
+function openClassroom(classId, tab = 'attendance') {
+  db.activeClassId = classId;
+  const cls = getActiveClass();
+  const dateKey = document.getElementById('attDate').value;
+  if (cls && dateKey) {
+    ensureDateRecorded(cls, dateKey, false);
+  }
+  saveDb();
+  currentView = 'classroom';
+  renderApp();
+  switchTab(tab);
+  window.scrollTo(0, 0);
+}
+
+function saveAndReturnHome() {
+  const cls = getActiveClass();
+  const dateKey = document.getElementById('attDate').value;
+  if (cls && dateKey) {
+    ensureDateRecorded(cls, dateKey, false);
+  }
+  saveDb();
+  goToMainPage();
+}
+
+function deleteClassroom(classId) {
+  const cls = db.classes.find(c => c.id === classId);
+  if (!cls) return;
+  if (!confirm(`Delete ${cls.gradeLevel} - ${cls.name} (${cls.subject})?`)) return;
+  db.classes = db.classes.filter(c => c.id !== classId);
+  if (db.activeClassId === classId) db.activeClassId = null;
+  saveDb();
+  renderApp();
 }
 
 function downloadStudentTemplate() {
@@ -200,7 +425,6 @@ function downloadStudentTemplate() {
     ['Torres, Mia', 'Girl', 'Present', '']
   ];
 
-  // Generates a real .xlsx Excel workbook if SheetJS is loaded, with CSV fallback if offline without cache
   if (typeof XLSX !== 'undefined') {
     const ws = XLSX.utils.aoa_to_sheet(rows);
     ws['!cols'] = [{ wch: 24 }, { wch: 10 }, { wch: 12 }, { wch: 22 }];
@@ -240,54 +464,21 @@ function getRecommendedWeights(gradeLevel, subject) {
   const isSHS = g.includes('11') || g.includes('12');
 
   if (isSHS) {
-    return {
-      'Written Works': 15,
-      'Oral': 0,
-      'Performance Task': 50,
-      'Summative 1': 5,
-      'Summative 2': 5,
-      'Exam': 25
-    };
+    return { 'Written Works': 15, 'Oral': 0, 'Performance Task': 50, 'Summative 1': 5, 'Summative 2': 5, 'Exam': 25 };
   }
-
   if (s.includes('english') || s.includes('filipino') || s.includes('araling') || s.includes('esp') || s.includes('gmrc')) {
-    return {
-      'Written Works': 20,
-      'Oral': 10,
-      'Performance Task': 50,
-      'Summative 1': 0,
-      'Summative 2': 0,
-      'Exam': 20
-    };
+    return { 'Written Works': 20, 'Oral': 10, 'Performance Task': 50, 'Summative 1': 0, 'Summative 2': 0, 'Exam': 20 };
   }
-
   if (s.includes('math') || s.includes('science')) {
-    return {
-      'Written Works': 25,
-      'Oral': 5,
-      'Performance Task': 40,
-      'Summative 1': 5,
-      'Summative 2': 5,
-      'Exam': 20
-    };
+    return { 'Written Works': 25, 'Oral': 5, 'Performance Task': 40, 'Summative 1': 5, 'Summative 2': 5, 'Exam': 20 };
   }
-
-  return {
-    'Written Works': 15,
-    'Oral': 5,
-    'Performance Task': 60,
-    'Summative 1': 0,
-    'Summative 2': 0,
-    'Exam': 20
-  };
+  return { 'Written Works': 15, 'Oral': 5, 'Performance Task': 60, 'Summative 1': 0, 'Summative 2': 0, 'Exam': 20 };
 }
 
 function getActiveClass() {
   const cls = db.classes.find(c => c.id === db.activeClassId) || null;
   if (cls) {
-    if (!cls.weights) {
-      cls.weights = getRecommendedWeights(cls.gradeLevel, cls.subject);
-    }
+    if (!cls.weights) cls.weights = getRecommendedWeights(cls.gradeLevel, cls.subject);
     if (!cls.gradeLevel) cls.gradeLevel = 'Unspecified Grade';
     if (!cls.subject) cls.subject = 'Unspecified Subject';
   }
@@ -301,7 +492,6 @@ function createClass() {
   const sectionName = nameInput.value.trim();
   if (!sectionName) return alert('Enter a section or classroom name.');
 
-  const weights = getRecommendedWeights(gradeLevel, subject);
   const newClass = {
     id: 'cls_' + Date.now(),
     name: sectionName,
@@ -311,20 +501,14 @@ function createClass() {
     attendance: {},
     gradeItems: [],
     scores: {},
-    weights
+    weights: getRecommendedWeights(gradeLevel, subject)
   };
   db.classes.push(newClass);
   db.activeClassId = newClass.id;
   nameInput.value = '';
   document.getElementById('customSubject').value = '';
   saveDb();
-  renderAll();
-}
-
-function selectClass(id) {
-  db.activeClassId = id;
-  saveDb();
-  renderAll();
+  openClassroom(newClass.id, 'attendance');
 }
 
 function applyRecommendedWeightsForClass() {
@@ -354,7 +538,7 @@ function normalizeAttStatus(raw) {
 
 function importExcel(event) {
   const cls = getActiveClass();
-  if (!cls) return alert('Create or select a classroom first.');
+  if (!cls) return;
   const file = event.target.files[0];
   if (!file) return;
 
@@ -388,17 +572,16 @@ function importExcel(event) {
 
     cls.students = parsed.map(({ id, name, sex }) => ({ id, name, sex }));
 
-    // If the uploaded template also included initial attendance statuses, apply them to the selected date
     const dateKey = document.getElementById('attDate').value;
-    if (dateKey && parsed.some(s => s.initialStatus)) {
+    if (dateKey && cls.students.length > 0) {
       if (!cls.attendance[dateKey]) cls.attendance[dateKey] = {};
       parsed.forEach(s => {
-        if (s.initialStatus) cls.attendance[dateKey][s.id] = s.initialStatus;
+        cls.attendance[dateKey][s.id] = s.initialStatus || 'Present';
       });
     }
 
     saveDb();
-    renderAll();
+    renderApp();
     event.target.value = '';
   };
   reader.readAsArrayBuffer(file);
@@ -413,12 +596,13 @@ function switchTab(tab) {
 }
 
 function getStudentAttendanceStats(cls, studentId) {
-  const dates = Object.keys(cls.attendance);
+  const dates = Object.keys(cls.attendance || {});
   let present = 0, absent = 0, late = 0, excused = 0, totalDays = 0;
   dates.forEach(d => {
-    const st = cls.attendance[d]?.[studentId];
-    if (st) {
+    const dayRecord = cls.attendance[d];
+    if (dayRecord) {
       totalDays++;
+      const st = dayRecord[studentId] || 'Present';
       if (st === 'Present') present++;
       else if (st === 'Absent') absent++;
       else if (st === 'Late') late++;
@@ -427,11 +611,7 @@ function getStudentAttendanceStats(cls, studentId) {
   });
   const absencePctNum = totalDays > 0 ? (absent / totalDays) * 100 : 0;
   return {
-    present,
-    absent,
-    late,
-    excused,
-    totalDays,
+    present, absent, late, excused, totalDays,
     absencePct: totalDays > 0 ? absencePctNum.toFixed(1) + '%' : '0.0%'
   };
 }
@@ -440,29 +620,51 @@ function setStudentAttendance(studentId, status) {
   const cls = getActiveClass();
   const dateKey = document.getElementById('attDate').value;
   if (!cls || !dateKey) return;
-  if (!cls.attendance[dateKey]) cls.attendance[dateKey] = {};
+  ensureDateRecorded(cls, dateKey, false);
   cls.attendance[dateKey][studentId] = status;
   saveDb();
   renderAttendance();
 }
 
-function recordAttendanceSession() {
+function resetAllPresentForDate() {
   const cls = getActiveClass();
   const dateKey = document.getElementById('attDate').value;
-  if (!cls || !dateKey) return;
-  if (!cls.attendance[dateKey]) {
-    cls.attendance[dateKey] = {};
-    cls.students.forEach(s => { cls.attendance[dateKey][s.id] = 'Present'; });
-    saveDb();
-  }
+  if (!cls || !dateKey || cls.students.length === 0) return;
+  cls.attendance[dateKey] = {};
+  cls.students.forEach(s => {
+    cls.attendance[dateKey][s.id] = 'Present';
+  });
+  saveDb();
   renderAttendance();
 }
 
 function renderAttendance() {
   const cls = getActiveClass();
+  if (!cls) return;
   const tbody = document.getElementById('attendanceBody');
+  const strip = document.getElementById('todaySummaryStrip');
   const dateKey = document.getElementById('attDate').value;
-  const dayMap = cls.attendance[dateKey] || {};
+  if (dateKey && cls.students.length > 0) {
+    ensureDateRecorded(cls, dateKey, false);
+  }
+  const dayMap = (cls.attendance && cls.attendance[dateKey]) || {};
+
+  let todayP = 0, todayA = 0, todayL = 0, todayE = 0;
+  cls.students.forEach(stu => {
+    const cur = dayMap[stu.id] || 'Present';
+    if (cur === 'Present') todayP++;
+    else if (cur === 'Absent') todayA++;
+    else if (cur === 'Late') todayL++;
+    else if (cur === 'Excused') todayE++;
+  });
+
+  strip.innerHTML = `
+    <span>Total: ${cls.students.length}</span>
+    <span>Present: ${todayP}</span>
+    <span>Absent: ${todayA}</span>
+    <span>Late: ${todayL}</span>
+    <span>Excused: ${todayE}</span>
+  `;
 
   tbody.innerHTML = cls.students.map((stu, i) => {
     const stats = getStudentAttendanceStats(cls, stu.id);
@@ -474,9 +676,9 @@ function renderAttendance() {
     return `
       <tr>
         <td>${i + 1}</td>
-        <td>${stu.name}</td>
+        <td class="sticky-col">${stu.name}</td>
         <td><span class="badge ${stu.sex === 'Girl' ? 'girl' : 'boy'}">${stu.sex}</span></td>
-        <td><select onchange="setStudentAttendance('${stu.id}', this.value)">${options}</select></td>
+        <td><select class="att-select att-${curStatus}" onchange="setStudentAttendance('${stu.id}', this.value)">${options}</select></td>
         <td>${stats.present}</td>
         <td>${stats.absent}</td>
         <td>${stats.late}</td>
@@ -489,6 +691,7 @@ function renderAttendance() {
 
 function renderWeightsInputs() {
   const cls = getActiveClass();
+  if (!cls) return;
   const row = document.getElementById('weightsRow');
   let sum = 0;
 
@@ -503,7 +706,7 @@ function renderWeightsInputs() {
     `;
   }).join('');
 
-  document.getElementById('weightTotalLabel').textContent = `Total Weight: ${sum}%`;
+  document.getElementById('weightTotalLabel').textContent = `Total: ${sum}%`;
 }
 
 function updateWeight(catKey, val) {
@@ -592,12 +795,12 @@ function computeStudentGradeSummary(cls, studentId) {
 
   const initialGrade = weightSum > 0 ? (weightedSum / (weightSum / 100)) : null;
   const quarterlyGrade = initialGrade !== null ? transmuteDepEdGrade(initialGrade) : '-';
-
   return { catTotals, initialGrade, quarterlyGrade };
 }
 
 function renderGrades() {
   const cls = getActiveClass();
+  if (!cls) return;
   const thead = document.getElementById('gradesHead');
   const tbody = document.getElementById('gradesBody');
 
@@ -605,18 +808,16 @@ function renderGrades() {
     .map(item => `<th>${item.category}<br>${item.title} (${item.maxScore})</th>`)
     .join('');
 
-  const catHeaders = CATEGORIES
-    .map(c => `<th>${c.short} %</th>`)
-    .join('');
+  const catHeaders = CATEGORIES.map(c => `<th>${c.short} %</th>`).join('');
 
   thead.innerHTML = `
     <tr>
       <th>#</th>
-      <th>Student Name</th>
+      <th class="sticky-col">Student Name</th>
       ${itemHeaders}
       ${catHeaders}
-      <th>Initial Grade</th>
-      <th>Quarterly Grade</th>
+      <th>Initial</th>
+      <th>Quarterly</th>
     </tr>
   `;
 
@@ -624,7 +825,7 @@ function renderGrades() {
     const summary = computeStudentGradeSummary(cls, stu.id);
     const cells = cls.gradeItems.map(item => {
       const val = cls.scores[item.id]?.[stu.id] ?? '';
-      return `<td><input class="score-input" type="number" min="0" max="${item.maxScore}" step="any" value="${val}" onchange="setScore('${item.id}', '${stu.id}', this.value)"></td>`;
+      return `<td><input class="score-input" type="number" inputmode="decimal" min="0" max="${item.maxScore}" step="any" value="${val}" onchange="setScore('${item.id}', '${stu.id}', this.value)"></td>`;
     }).join('');
 
     const catCells = CATEGORIES.map(c => {
@@ -637,7 +838,7 @@ function renderGrades() {
     return `
       <tr>
         <td>${i + 1}</td>
-        <td>${stu.name}</td>
+        <td class="sticky-col">${stu.name}</td>
         ${cells}
         ${catCells}
         <td>${initStr}</td>
@@ -647,15 +848,7 @@ function renderGrades() {
   }).join('');
 }
 
-async function syncAllToSheet() {
-  const cls = getActiveClass();
-  const url = (document.getElementById('scriptUrl').value || db.scriptUrl || '').trim();
-  if (!cls) return alert('Select a classroom first.');
-  if (!url) return alert('Paste your Google Apps Script Web App URL first.');
-  if (!navigator.onLine) return setStatus('Offline right now. Data remains safely saved on your device.');
-
-  setStatus('Syncing attendance and grades to Google Sheets...');
-
+async function pushClassToSheet(cls, url) {
   const attRows = cls.students.map(stu => {
     const stats = getStudentAttendanceStats(cls, stu.id);
     return {
@@ -685,61 +878,121 @@ async function syncAllToSheet() {
     };
   });
 
+  await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({
+      type: 'attendance',
+      className: `${cls.gradeLevel}_${cls.name}_${cls.subject}_Att`,
+      gradeLevel: cls.gradeLevel,
+      subject: cls.subject,
+      rows: attRows
+    })
+  });
+
+  await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({
+      type: 'grades',
+      className: `${cls.gradeLevel}_${cls.name}_${cls.subject}_Grd`,
+      gradeLevel: cls.gradeLevel,
+      subject: cls.subject,
+      rows: gradeRows
+    })
+  });
+}
+
+async function syncActiveClassToSheet() {
+  const cls = getActiveClass();
+  const url = (document.getElementById('scriptUrl').value || db.scriptUrl || '').trim();
+  const statusEl = document.getElementById('classSyncStatus');
+  if (!cls) return;
+  if (!url) return alert('Go back to Main Page and paste your Google Apps Script /exec URL first.');
+  if (!navigator.onLine) {
+    statusEl.textContent = 'No signal right now. Data stays saved on your phone until you return to signal.';
+    return;
+  }
+
+  statusEl.textContent = 'Syncing this class to Google Sheets...';
   try {
-    await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({
-        type: 'attendance',
-        className: `${cls.gradeLevel}_${cls.name}_${cls.subject}_Att`,
-        gradeLevel: cls.gradeLevel,
-        subject: cls.subject,
-        rows: attRows
-      })
-    });
-
-    await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({
-        type: 'grades',
-        className: `${cls.gradeLevel}_${cls.name}_${cls.subject}_Grd`,
-        gradeLevel: cls.gradeLevel,
-        subject: cls.subject,
-        rows: gradeRows
-      })
-    });
-
-    setStatus(`Synced ${cls.gradeLevel} - ${cls.name} (${cls.subject}) at ${new Date().toLocaleTimeString()}.`);
+    await pushClassToSheet(cls, url);
+    statusEl.textContent = `Synced ${cls.gradeLevel} - ${cls.name} (${cls.subject}) at ${new Date().toLocaleTimeString()}.`;
   } catch (err) {
-    setStatus('Sync failed or connection interrupted: ' + err.message);
+    statusEl.textContent = 'Sync failed: ' + err.message;
   }
 }
 
-function renderAll() {
+async function syncAllClassesToSheet() {
+  const url = (document.getElementById('scriptUrl').value || db.scriptUrl || '').trim();
+  const statusEl = document.getElementById('homeSyncStatus');
+  if (!url) return alert('Paste your Google Apps Script /exec URL first.');
+  if (db.classes.length === 0) return alert('Create at least one classroom first.');
+  if (!navigator.onLine) {
+    statusEl.textContent = 'No signal right now. Data stays saved on your phone until you return to signal.';
+    return;
+  }
+
+  statusEl.textContent = `Syncing ${db.classes.length} class(es) to Google Sheets...`;
+  try {
+    for (const cls of db.classes) {
+      await pushClassToSheet(cls, url);
+    }
+    statusEl.textContent = `Synced all ${db.classes.length} class(es) at ${new Date().toLocaleTimeString()}.`;
+  } catch (err) {
+    statusEl.textContent = 'Sync failed: ' + err.message;
+  }
+}
+
+function renderMainPage() {
   document.getElementById('scriptUrl').value = db.scriptUrl || '';
-  const select = document.getElementById('classSelect');
-  select.innerHTML = db.classes.map(c =>
-    `<option value="${c.id}" ${c.id === db.activeClassId ? 'selected' : ''}>${c.gradeLevel || ''} - ${c.name} (${c.subject || ''})</option>`
-  ).join('');
+  const container = document.getElementById('classListContainer');
 
+  if (db.classes.length === 0) {
+    container.innerHTML = '<p class="status-msg">No classrooms yet. Create your first classroom below.</p>';
+    return;
+  }
+
+  container.innerHTML = db.classes.map(c => `
+    <div class="class-item">
+      <div>
+        <div class="class-title">${c.gradeLevel || ''} - ${c.name} (${c.subject || ''})</div>
+        <div class="class-sub">${c.students.length} student(s) &bull; ${Object.keys(c.attendance || {}).length} attendance day(s)</div>
+      </div>
+      <div class="class-actions">
+        <button onclick="openClassroom('${c.id}', 'attendance')">Check Attendance</button>
+        <button class="secondary" onclick="openClassroom('${c.id}', 'grades')">Grades</button>
+        <button class="danger" onclick="deleteClassroom('${c.id}')">Delete</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderApp() {
+  const mainPage = document.getElementById('mainPage');
+  const classroomPage = document.getElementById('classroomPage');
   const cls = getActiveClass();
-  const metaPill = document.getElementById('activeClassMeta');
-  document.getElementById('workspace').style.display = cls ? 'block' : 'none';
 
-  if (cls) {
-    metaPill.style.display = 'inline-block';
-    metaPill.textContent = `${cls.gradeLevel} | ${cls.subject} | ${cls.students.length} Students`;
+  if (currentView === 'classroom' && cls) {
+    mainPage.style.display = 'none';
+    classroomPage.style.display = 'block';
+    document.getElementById('activeClassMeta').textContent = `${cls.gradeLevel} | ${cls.name} | ${cls.subject} (${cls.students.length} Students)`;
     renderWeightsInputs();
     renderAttendance();
     renderGrades();
   } else {
-    metaPill.style.display = 'none';
+    currentView = 'main';
+    mainPage.style.display = 'block';
+    classroomPage.style.display = 'none';
+    renderMainPage();
   }
 }
 
+window.addEventListener('online', updateNetworkBanner);
+window.addEventListener('offline', updateNetworkBanner);
 document.getElementById('attDate').value = new Date().toISOString().slice(0, 10);
-renderAll();
+updateNetworkBanner();
+renderApp();
 </script>
 </body>
 </html>
