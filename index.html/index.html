@@ -319,8 +319,7 @@ if ('serviceWorker' in navigator) {
 }
 
 const STORAGE_KEY = 'teacher_class_app_v6';
-// Replace with your deployed Google Apps Script Web App URL ending in /exec
-const DEFAULT_SCRIPT_URL = 'PASTE_YOUR_APPS_SCRIPT_EXEC_URL_HERE';
+const DEFAULT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzuHiD_S0ZQZNyrWnO9IvFfhaUAUmlLtTYNO62yiHcK483BF3TcaoHCM7KVAWUjXvYl/exec';
 
 const CATEGORIES = [
   { key: 'Written Works', short: 'WW', defaultWeight: 20 },
@@ -339,9 +338,7 @@ function getEffectiveScriptUrl() {
   const fromInput = document.getElementById('scriptUrl')?.value?.trim();
   if (fromInput) return fromInput;
   if (db.scriptUrl && db.scriptUrl.trim()) return db.scriptUrl.trim();
-  if (DEFAULT_SCRIPT_URL && !DEFAULT_SCRIPT_URL.includes('PASTE_YOUR_APPS_SCRIPT_EXEC_URL_HERE')) {
-    return DEFAULT_SCRIPT_URL.trim();
-  }
+  if (DEFAULT_SCRIPT_URL) return DEFAULT_SCRIPT_URL.trim();
   return '';
 }
 
@@ -979,11 +976,11 @@ async function syncAllClassesToSheet(isAuto = false) {
 }
 
 function renderMainPage() {
-  if (!db.scriptUrl && DEFAULT_SCRIPT_URL && !DEFAULT_SCRIPT_URL.includes('PASTE_YOUR_APPS_SCRIPT_EXEC_URL_HERE')) {
+  if (!db.scriptUrl && DEFAULT_SCRIPT_URL) {
     db.scriptUrl = DEFAULT_SCRIPT_URL;
     saveDb();
   }
-  document.getElementById('scriptUrl').value = db.scriptUrl || (DEFAULT_SCRIPT_URL.includes('PASTE_YOUR_APPS_SCRIPT_EXEC_URL_HERE') ? '' : DEFAULT_SCRIPT_URL);
+  document.getElementById('scriptUrl').value = db.scriptUrl || DEFAULT_SCRIPT_URL;
 
   const container = document.getElementById('classListContainer');
   if (db.classes.length === 0) {
