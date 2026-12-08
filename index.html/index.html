@@ -157,7 +157,7 @@
   <div id="mainPage">
     <div class="card">
       <h1>Classroom Attendance &amp; Gradebook</h1>
-      <div id="netStatus" class="status-msg">Offline-ready on device. Sync to Google Sheets when signal is available.</div>
+      <div id="netStatus" class="status-msg">Offline-ready on device. Syncs to Google Sheets when signal is available.</div>
     </div>
 
     <div class="card">
@@ -204,7 +204,7 @@
     <div class="card">
       <h2>3. Google Sheets Sync (When Online)</h2>
       <div class="row">
-        <input class="mobile-full" type="url" id="scriptUrl" placeholder="Paste Google Apps Script /exec URL" onchange="saveScriptUrl()">
+        <input class="mobile-full" type="url" id="scriptUrl" placeholder="Paste Google Apps Script /exec URL" oninput="saveScriptUrl()" onchange="saveScriptUrl()">
         <button class="success mobile-full" onclick="syncAllClassesToSheet()">Sync All Classes Now</button>
       </div>
       <div id="homeSyncStatus" class="status-msg">Saved locally on your phone even with no signal.</div>
@@ -318,7 +318,10 @@ if ('serviceWorker' in navigator) {
   });
 }
 
-const STORAGE_KEY = 'teacher_class_app_v5';
+const STORAGE_KEY = 'teacher_class_app_v6';
+// Replace with your deployed Google Apps Script Web App URL ending in /exec
+const DEFAULT_SCRIPT_URL = 'PASTE_YOUR_APPS_SCRIPT_EXEC_URL_HERE';
+
 const CATEGORIES = [
   { key: 'Written Works', short: 'WW', defaultWeight: 20 },
   { key: 'Oral', short: 'Oral', defaultWeight: 10 },
@@ -330,14 +333,35 @@ const CATEGORIES = [
 
 let db = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{"classes": [], "activeClassId": null, "scriptUrl": ""}');
 let currentView = 'main';
+let autoSyncTimer = null;
+
+function getEffectiveScriptUrl() {
+  const fromInput = document.getElementById('scriptUrl')?.value?.trim();
+  if (fromInput) return fromInput;
+  if (db.scriptUrl && db.scriptUrl.trim()) return db.scriptUrl.trim();
+  if (DEFAULT_SCRIPT_URL && !DEFAULT_SCRIPT_URL.includes('PASTE_YOUR_APPS_SCRIPT_EXEC_URL_HERE')) {
+    return DEFAULT_SCRIPT_URL.trim();
+  }
+  return '';
+}
 
 function saveDb() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
 }
 
 function saveScriptUrl() {
-  db.scriptUrl = document.getElementById('scriptUrl').value.trim();
+  const val = document.getElementById('scriptUrl').value.trim();
+  db.scriptUrl = val;
   saveDb();
+}
+
+function scheduleAutoSync() {
+  const url = getEffectiveScriptUrl();
+  if (!url || !navigator.onLine || db.classes.length === 0) return;
+  clearTimeout(autoSyncTimer);
+  autoSyncTimer = setTimeout(() => {
+    syncAllClassesToSheet(true);
+  }, 1500);
 }
 
 function updateNetworkBanner() {
@@ -345,7 +369,7 @@ function updateNetworkBanner() {
   if (!el) return;
   el.textContent = navigator.onLine
     ? 'Online: Ready to sync with Google Sheets.'
-    : 'Offline mode: All changes save safely on this device. Sync when back in signal.';
+    : 'Offline mode: All changes save safely on this device. Syncs when back in signal.';
 }
 
 // Ensures every student on a recorded date has an explicit status ('Present' by default)
@@ -379,6 +403,7 @@ function goToMainPage() {
   currentView = 'main';
   renderApp();
   window.scrollTo(0, 0);
+  scheduleAutoSync();
 }
 
 function openClassroom(classId, tab = 'attendance') {
@@ -908,10 +933,10 @@ async function pushClassToSheet(cls, url) {
 
 async function syncActiveClassToSheet() {
   const cls = getActiveClass();
-  const url = (document.getElementById('scriptUrl').value || db.scriptUrl || '').trim();
+  const url = getEffectiveScriptUrl();
   const statusEl = document.getElementById('classSyncStatus');
   if (!cls) return;
-  if (!url) return alert('Go back to Main Page and paste your Google Apps Script /exec URL first.');
+  if (!url) return alert('Paste your Google Apps Script /exec URL on the Main Page first.');
   if (!navigator.onLine) {
     statusEl.textContent = 'No signal right now. Data stays saved on your phone until you return to signal.';
     return;
@@ -926,17 +951,23 @@ async function syncActiveClassToSheet() {
   }
 }
 
-async function syncAllClassesToSheet() {
-  const url = (document.getElementById('scriptUrl').value || db.scriptUrl || '').trim();
+async function syncAllClassesToSheet(isAuto = false) {
+  const url = getEffectiveScriptUrl();
   const statusEl = document.getElementById('homeSyncStatus');
-  if (!url) return alert('Paste your Google Apps Script /exec URL first.');
-  if (db.classes.length === 0) return alert('Create at least one classroom first.');
+  if (!url) {
+    if (!isAuto) alert('Paste your Google Apps Script /exec URL first.');
+    return;
+  }
+  if (db.classes.length === 0) {
+    if (!isAuto) alert('Create at least one classroom first.');
+    return;
+  }
   if (!navigator.onLine) {
     statusEl.textContent = 'No signal right now. Data stays saved on your phone until you return to signal.';
     return;
   }
 
-  statusEl.textContent = `Syncing ${db.classes.length} class(es) to Google Sheets...`;
+  statusEl.textContent = `${isAuto ? 'Auto-syncing' : 'Syncing'} ${db.classes.length} class(es) to Google Sheets...`;
   try {
     for (const cls of db.classes) {
       await pushClassToSheet(cls, url);
@@ -948,9 +979,13 @@ async function syncAllClassesToSheet() {
 }
 
 function renderMainPage() {
-  document.getElementById('scriptUrl').value = db.scriptUrl || '';
-  const container = document.getElementById('classListContainer');
+  if (!db.scriptUrl && DEFAULT_SCRIPT_URL && !DEFAULT_SCRIPT_URL.includes('PASTE_YOUR_APPS_SCRIPT_EXEC_URL_HERE')) {
+    db.scriptUrl = DEFAULT_SCRIPT_URL;
+    saveDb();
+  }
+  document.getElementById('scriptUrl').value = db.scriptUrl || (DEFAULT_SCRIPT_URL.includes('PASTE_YOUR_APPS_SCRIPT_EXEC_URL_HERE') ? '' : DEFAULT_SCRIPT_URL);
 
+  const container = document.getElementById('classListContainer');
   if (db.classes.length === 0) {
     container.innerHTML = '<p class="status-msg">No classrooms yet. Create your first classroom below.</p>';
     return;
@@ -991,7 +1026,10 @@ function renderApp() {
   }
 }
 
-window.addEventListener('online', updateNetworkBanner);
+window.addEventListener('online', () => {
+  updateNetworkBanner();
+  scheduleAutoSync();
+});
 window.addEventListener('offline', updateNetworkBanner);
 document.getElementById('attDate').value = new Date().toISOString().slice(0, 10);
 updateNetworkBanner();
