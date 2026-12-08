@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#2563eb">
+  <link rel="manifest" href="./manifest.json">
+  <title>Class Attendance & Gradebook</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: Arial, sans-serif; margin: 0; padding: 14px; background: #f4f6f8; color: #1f2937; }
+    .app { max-width: 1120px; margin: 0 auto; }
+    .card { background: #fff; border-radius: 10px; padding: 16px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+    h1, h2, h3 { margin-top: 0; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; align-items: center; }
+    input, select, button { padding: 10px; font-size: 15px; border-radius: 6px; border: 1px solid #cbd5e1; }
+    input, select { flex: 1 1 170px; }
+    button { background: #2563eb; color: #fff; border: none; font-weight: bold; cursor: pointer; min-height: 42px; }
+    button.secondary { background: #475569; }
+    button.success { background: #15803d; }
+    button.active-tab { background: #0f172a; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border: 1px solid #e2e8f0; padding: 7px; text-align: left; white-space: nowrap; }
+    th { background: #f8fafc; }
+    .badge { padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: bold; }
+    .boy { background: #dbeafe; color: #1d4ed8; }
+    .girl { background: #fce7f3; color: #be185d; }
+    .info-pill { background: #eff6ff; color: #1e40af; padding: 6px 12px; border-radius: 8px; font-size: 13px; font-weight: bold; }
+    .score-input { width: 68px; padding: 5px; font-size: 13px; }
+    .weight-box { display: flex; flex-direction: column; flex: 1 1 130px; font-size: 12px; font-weight: bold; }
+    .weight-box input { width: 100%; margin-top: 4px; padding: 7px; font-size: 14px; }
+    .status-msg { font-size: 13px; color: #334155; }
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="card">
+    <h1>Classroom Attendance & Gradebook</h1>
+
+    <div class="row">
+      <input type="text" id="newClassName" placeholder="Section / Class Name (e.g., Rizal)">
+      <select id="newGradeLevel">
+        <option value="">-- Select Grade Level --</option>
+        <option value="Grade 1">Grade 1</option>
+        <option value="Grade 2">Grade 2</option>
+        <option value="Grade 3">Grade 3</option>
+        <option value="Grade 4">Grade 4</option>
+        <option value="Grade 5">Grade 5</option>
+        <option value="Grade 6">Grade 6</option>
+        <option value="Grade 7">Grade 7</option>
+        <option value="Grade 8">Grade 8</option>
+        <option value="Grade 9">Grade 9</option>
+        <option value="Grade 10">Grade 10</option>
+        <option value="Grade 11">Grade 11 (SHS)</option>
+        <option value="Grade 12">Grade 12 (SHS)</option>
+      </select>
+      <select id="newSubject" onchange="toggleCustomSubjectInput()">
+        <option value="">-- Select Subject --</option>
+        <option value="English">English</option>
+        <option value="Filipino">Filipino</option>
+        <option value="Mathematics">Mathematics</option>
+        <option value="Science">Science</option>
+        <option value="Araling Panlipunan">Araling Panlipunan</option>
+        <option value="MAPEH">MAPEH</option>
+        <option value="TLE / EPP">TLE / EPP</option>
+        <option value="Edukasyon sa Pagpapakatao (EsP) / GMRC">Edukasyon sa Pagpapakatao (EsP) / GMRC</option>
+        <option value="Other">Other (Custom Subject)</option>
+      </select>
+      <input type="text" id="customSubject" placeholder="Type Subject Name" style="display:none;">
+      <button onclick="createClass()">Create Classroom</button>
+    </div>
+
+    <div class="row">
+      <select id="classSelect" onchange="selectClass(this.value)"></select>
+      <span id="activeClassMeta" class="info-pill" style="display:none;"></span>
+    </div>
+
+    <div class="row">
+      <label style="font-size:14px; flex: 1 1 320px;">
+        <strong>Upload Student Roster (.xlsx / .csv — Boys first, then Girls):</strong><br>
+        <input type="file" id="excelFile" accept=".xlsx,.xls,.csv" onchange="importExcel(event)" style="width:100%; margin-top:4px;">
+      </label>
+      <button type="button" class="secondary" onclick="downloadStudentTemplate()">Download Excel/CSV Template</button>
+    </div>
+
+    <div class="row">
+      <input type="url" id="scriptUrl" placeholder="Paste Google Apps Script Web App URL (https://script.google.com/macros/s/.../exec)" onchange="saveScriptUrl()">
+      <button class="success" onclick="syncAllToSheet()">Sync to Google Sheets</button>
+    </div>
+    <div id="syncStatus" class="status-msg">Stored locally offline. Connect and click Sync to push to Google Sheets.</div>
+  </div>
+
+  <div class="card" id="workspace" style="display:none;">
+    <div class="row">
+      <button id="tabAtt" class="active-tab" onclick="switchTab('attendance')">Attendance</button>
+      <button id="tabGrades" class="secondary" onclick="switchTab('grades')">Grades</button>
+    </div>
+
+    <div id="attendanceSection">
+      <h2>Attendance</h2>
+      <div class="row">
+        <input type="date" id="attDate">
+        <button onclick="recordAttendanceSession()">Save / Update Date</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Student Name</th>
+              <th>Sex</th>
+              <th>Today's Status</th>
+              <th>P</th>
+              <th>A</th>
+              <th>L</th>
+              <th>E</th>
+              <th>Absence %</th>
+            </tr>
+          </thead>
+          <tbody id="attendanceBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="gradesSection" style="display:none;">
+      <h2>Grades & DepEd Transmutation</h2>
+
+      <h3>Component Weights (Total should equal 100%)</h3>
+      <div class="row" id="weightsRow"></div>
+      <div class="row">
+        <button class="secondary" onclick="applyRecommendedWeightsForClass()">Auto-Fill Weights for Grade & Subject</button>
+        <span id="weightTotalLabel" class="status-msg"></span>
+      </div>
+
+      <h3>Add Grade Item</h3>
+      <div class="row">
+        <select id="gradeCategory">
+          <option value="Written Works">Written Works</option>
+          <option value="Oral">Oral</option>
+          <option value="Performance Task">Performance Task</option>
+          <option value="Summative 1">Summative 1</option>
+          <option value="Summative 2">Summative 2</option>
+          <option value="Exam">Exam</option>
+        </select>
+        <input type="text" id="itemTitle" placeholder="Item Title (e.g., WW 1, Oral 1, PT 1)">
+        <input type="number" id="itemMaxScore" placeholder="Max Score (HPS)" min="1" step="any">
+        <button onclick="addGradeItem()">+ Add Grade Item</button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead id="gradesHead"></thead>
+          <tbody id="gradesBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js');
+}
+
+const STORAGE_KEY = 'teacher_class_app_v3';
+const CATEGORIES = [
+  { key: 'Written Works', short: 'WW', defaultWeight: 20 },
+  { key: 'Oral', short: 'Oral', defaultWeight: 10 },
+  { key: 'Performance Task', short: 'PT', defaultWeight: 30 },
+  { key: 'Summative 1', short: 'Sum 1', defaultWeight: 10 },
+  { key: 'Summative 2', short: 'Sum 2', defaultWeight: 10 },
+  { key: 'Exam', short: 'Exam', defaultWeight: 20 }
+];
+
+let db = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{"classes": [], "activeClassId": null, "scriptUrl": ""}');
+
+function saveDb() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+}
+
+function saveScriptUrl() {
+  db.scriptUrl = document.getElementById('scriptUrl').value.trim();
+  saveDb();
+}
+
+function setStatus(msg) {
+  document.getElementById('syncStatus').textContent = msg;
+}
+
+function downloadStudentTemplate() {
+  const rows = [
+    ['Name', 'Gender', 'Status', 'Notes'],
+    ['Dela Cruz, Juan', 'Boy', 'Present', ''],
+    ['Reyes, Marco', 'Boy', 'Present', ''],
+    ['Santos, Leo', 'Boy', 'Late', 'Arrived 7:45 AM'],
+    ['Bautista, Sofia', 'Girl', 'Present', ''],
+    ['Mendoza, Chloe', 'Girl', 'Absent', 'Excused note'],
+    ['Torres, Mia', 'Girl', 'Present', '']
+  ];
+
+  // Generates a real .xlsx Excel workbook if SheetJS is loaded, with CSV fallback if offline without cache
+  if (typeof XLSX !== 'undefined') {
+    const ws = XLSX.utils.aoa_to_sheet(rows);
+    ws['!cols'] = [{ wch: 24 }, { wch: 10 }, { wch: 12 }, { wch: 22 }];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Students');
+    XLSX.writeFile(wb, 'student_roster_template.xlsx');
+  } else {
+    const csvContent = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', 'student_roster_template.csv');
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  }
+}
+
+function toggleCustomSubjectInput() {
+  const subj = document.getElementById('newSubject').value;
+  document.getElementById('customSubject').style.display = subj === 'Other' ? 'block' : 'none';
+}
+
+function getSelectedSubjectValue() {
+  const subj = document.getElementById('newSubject').value;
+  if (subj === 'Other') {
+    return document.getElementById('customSubject').value.trim() || 'Custom Subject';
+  }
+  return subj || 'General Subject';
+}
+
+function getRecommendedWeights(gradeLevel, subject) {
+  const g = String(gradeLevel || '');
+  const s = String(subject || '').toLowerCase();
+  const isSHS = g.includes('11') || g.includes('12');
+
+  if (isSHS) {
+    return {
+      'Written Works': 15,
+      'Oral': 0,
+      'Performance Task': 50,
+      'Summative 1': 5,
+      'Summative 2': 5,
+      'Exam': 25
+    };
+  }
+
+  if (s.includes('english') || s.includes('filipino') || s.includes('araling') || s.includes('esp') || s.includes('gmrc')) {
+    return {
+      'Written Works': 20,
+      'Oral': 10,
+      'Performance Task': 50,
+      'Summative 1': 0,
+      'Summative 2': 0,
+      'Exam': 20
+    };
+  }
+
+  if (s.includes('math') || s.includes('science')) {
+    return {
+      'Written Works': 25,
+      'Oral': 5,
+      'Performance Task': 40,
+      'Summative 1': 5,
+      'Summative 2': 5,
+      'Exam': 20
+    };
+  }
+
+  return {
+    'Written Works': 15,
+    'Oral': 5,
+    'Performance Task': 60,
+    'Summative 1': 0,
+    'Summative 2': 0,
+    'Exam': 20
+  };
+}
+
+function getActiveClass() {
+  const cls = db.classes.find(c => c.id === db.activeClassId) || null;
+  if (cls) {
+    if (!cls.weights) {
+      cls.weights = getRecommendedWeights(cls.gradeLevel, cls.subject);
+    }
+    if (!cls.gradeLevel) cls.gradeLevel = 'Unspecified Grade';
+    if (!cls.subject) cls.subject = 'Unspecified Subject';
+  }
+  return cls;
+}
+
+function createClass() {
+  const nameInput = document.getElementById('newClassName');
+  const gradeLevel = document.getElementById('newGradeLevel').value || 'Unspecified Grade';
+  const subject = getSelectedSubjectValue();
+  const sectionName = nameInput.value.trim();
+  if (!sectionName) return alert('Enter a section or classroom name.');
+
+  const weights = getRecommendedWeights(gradeLevel, subject);
+  const newClass = {
+    id: 'cls_' + Date.now(),
+    name: sectionName,
+    gradeLevel,
+    subject,
+    students: [],
+    attendance: {},
+    gradeItems: [],
+    scores: {},
+    weights
+  };
+  db.classes.push(newClass);
+  db.activeClassId = newClass.id;
+  nameInput.value = '';
+  document.getElementById('customSubject').value = '';
+  saveDb();
+  renderAll();
+}
+
+function selectClass(id) {
+  db.activeClassId = id;
+  saveDb();
+  renderAll();
+}
+
+function applyRecommendedWeightsForClass() {
+  const cls = getActiveClass();
+  if (!cls) return;
+  cls.weights = getRecommendedWeights(cls.gradeLevel, cls.subject);
+  saveDb();
+  renderWeightsInputs();
+  renderGrades();
+}
+
+function normalizeSex(raw) {
+  const v = String(raw || '').trim().toLowerCase();
+  if (['f', 'female', 'girl', 'girls'].includes(v)) return 'Girl';
+  if (['m', 'male', 'boy', 'boys'].includes(v)) return 'Boy';
+  return null;
+}
+
+function normalizeAttStatus(raw) {
+  const v = String(raw || '').trim().toLowerCase();
+  if (v === 'absent' || v === 'a') return 'Absent';
+  if (v === 'late' || v === 'l') return 'Late';
+  if (v === 'excused' || v === 'e') return 'Excused';
+  if (v === 'present' || v === 'p') return 'Present';
+  return null;
+}
+
+function importExcel(event) {
+  const cls = getActiveClass();
+  if (!cls) return alert('Create or select a classroom first.');
+  const file = event.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const data = new Uint8Array(e.target.result);
+    const workbook = XLSX.read(data, { type: 'array' });
+    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+    const rows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+
+    const parsed = rows.map((row, idx) => {
+      const nameVal = row.Name || row.Student || row['Student Name'] || Object.values(row)[0] || '';
+      const sexVal = normalizeSex(row.Gender || row.Sex || row.Category || '');
+      const statusVal = normalizeAttStatus(row.Status || row.Attendance || '');
+      return {
+        id: 'stu_' + Date.now() + '_' + idx,
+        name: String(nameVal).trim(),
+        sex: sexVal || 'Boy',
+        explicitSex: sexVal !== null,
+        initialStatus: statusVal,
+        originalIndex: idx
+      };
+    }).filter(s => s.name);
+
+    if (parsed.some(s => s.explicitSex)) {
+      parsed.sort((a, b) => {
+        if (a.sex === b.sex) return a.originalIndex - b.originalIndex;
+        return a.sex === 'Boy' ? -1 : 1;
+      });
+    }
+
+    cls.students = parsed.map(({ id, name, sex }) => ({ id, name, sex }));
+
+    // If the uploaded template also included initial attendance statuses, apply them to the selected date
+    const dateKey = document.getElementById('attDate').value;
+    if (dateKey && parsed.some(s => s.initialStatus)) {
+      if (!cls.attendance[dateKey]) cls.attendance[dateKey] = {};
+      parsed.forEach(s => {
+        if (s.initialStatus) cls.attendance[dateKey][s.id] = s.initialStatus;
+      });
+    }
+
+    saveDb();
+    renderAll();
+    event.target.value = '';
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function switchTab(tab) {
+  const isAtt = tab === 'attendance';
+  document.getElementById('attendanceSection').style.display = isAtt ? 'block' : 'none';
+  document.getElementById('gradesSection').style.display = isAtt ? 'none' : 'block';
+  document.getElementById('tabAtt').className = isAtt ? 'active-tab' : 'secondary';
+  document.getElementById('tabGrades').className = !isAtt ? 'active-tab' : 'secondary';
+}
+
+function getStudentAttendanceStats(cls, studentId) {
+  const dates = Object.keys(cls.attendance);
+  let present = 0, absent = 0, late = 0, excused = 0, totalDays = 0;
+  dates.forEach(d => {
+    const st = cls.attendance[d]?.[studentId];
+    if (st) {
+      totalDays++;
+      if (st === 'Present') present++;
+      else if (st === 'Absent') absent++;
+      else if (st === 'Late') late++;
+      else if (st === 'Excused') excused++;
+    }
+  });
+  const absencePctNum = totalDays > 0 ? (absent / totalDays) * 100 : 0;
+  return {
+    present,
+    absent,
+    late,
+    excused,
+    totalDays,
+    absencePct: totalDays > 0 ? absencePctNum.toFixed(1) + '%' : '0.0%'
+  };
+}
+
+function setStudentAttendance(studentId, status) {
+  const cls = getActiveClass();
+  const dateKey = document.getElementById('attDate').value;
+  if (!cls || !dateKey) return;
+  if (!cls.attendance[dateKey]) cls.attendance[dateKey] = {};
+  cls.attendance[dateKey][studentId] = status;
+  saveDb();
+  renderAttendance();
+}
+
+function recordAttendanceSession() {
+  const cls = getActiveClass();
+  const dateKey = document.getElementById('attDate').value;
+  if (!cls || !dateKey) return;
+  if (!cls.attendance[dateKey]) {
+    cls.attendance[dateKey] = {};
+    cls.students.forEach(s => { cls.attendance[dateKey][s.id] = 'Present'; });
+    saveDb();
+  }
+  renderAttendance();
+}
+
+function renderAttendance() {
+  const cls = getActiveClass();
+  const tbody = document.getElementById('attendanceBody');
+  const dateKey = document.getElementById('attDate').value;
+  const dayMap = cls.attendance[dateKey] || {};
+
+  tbody.innerHTML = cls.students.map((stu, i) => {
+    const stats = getStudentAttendanceStats(cls, stu.id);
+    const curStatus = dayMap[stu.id] || 'Present';
+    const options = ['Present', 'Absent', 'Late', 'Excused']
+      .map(opt => `<option value="${opt}" ${curStatus === opt ? 'selected' : ''}>${opt}</option>`)
+      .join('');
+
+    return `
+      <tr>
+        <td>${i + 1}</td>
+        <td>${stu.name}</td>
+        <td><span class="badge ${stu.sex === 'Girl' ? 'girl' : 'boy'}">${stu.sex}</span></td>
+        <td><select onchange="setStudentAttendance('${stu.id}', this.value)">${options}</select></td>
+        <td>${stats.present}</td>
+        <td>${stats.absent}</td>
+        <td>${stats.late}</td>
+        <td>${stats.excused}</td>
+        <td><strong>${stats.absencePct}</strong></td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function renderWeightsInputs() {
+  const cls = getActiveClass();
+  const row = document.getElementById('weightsRow');
+  let sum = 0;
+
+  row.innerHTML = CATEGORIES.map(cat => {
+    const w = parseFloat(cls.weights[cat.key] ?? cat.defaultWeight) || 0;
+    sum += w;
+    return `
+      <div class="weight-box">
+        <span>${cat.key} (%)</span>
+        <input type="number" min="0" max="100" step="any" value="${w}" onchange="updateWeight('${cat.key}', this.value)">
+      </div>
+    `;
+  }).join('');
+
+  document.getElementById('weightTotalLabel').textContent = `Total Weight: ${sum}%`;
+}
+
+function updateWeight(catKey, val) {
+  const cls = getActiveClass();
+  cls.weights[catKey] = Math.max(0, parseFloat(val) || 0);
+  saveDb();
+  renderWeightsInputs();
+  renderGrades();
+}
+
+function addGradeItem() {
+  const cls = getActiveClass();
+  const category = document.getElementById('gradeCategory').value;
+  const title = document.getElementById('itemTitle').value.trim();
+  const maxScore = parseFloat(document.getElementById('itemMaxScore').value);
+  if (!cls || !title || !(maxScore > 0)) return alert('Enter a valid item title and max score.');
+
+  const itemId = 'item_' + Date.now();
+  cls.gradeItems.push({ id: itemId, category, title, maxScore });
+  cls.scores[itemId] = {};
+  document.getElementById('itemTitle').value = '';
+  document.getElementById('itemMaxScore').value = '';
+  saveDb();
+  renderGrades();
+}
+
+function setScore(itemId, studentId, val) {
+  const cls = getActiveClass();
+  if (!cls.scores[itemId]) cls.scores[itemId] = {};
+  const num = parseFloat(val);
+  cls.scores[itemId][studentId] = isNaN(num) ? '' : num;
+  saveDb();
+  renderGrades();
+}
+
+function transmuteDepEdGrade(initialGrade) {
+  if (initialGrade === null || isNaN(initialGrade)) return '-';
+  if (initialGrade >= 100) return 100;
+  if (initialGrade < 0) return 60;
+
+  const table = [
+    [98.40, 99.99, 99], [96.80, 98.39, 98], [95.20, 96.79, 97], [93.60, 95.19, 96],
+    [92.00, 93.59, 95], [90.40, 91.99, 94], [88.80, 90.39, 93], [87.20, 88.79, 92],
+    [85.60, 87.19, 91], [84.00, 85.59, 90], [82.40, 83.99, 89], [80.80, 82.39, 88],
+    [79.20, 80.79, 87], [77.60, 79.19, 86], [76.00, 77.59, 85], [74.40, 75.99, 84],
+    [72.80, 74.39, 83], [71.20, 72.79, 82], [69.60, 71.19, 81], [68.00, 69.59, 80],
+    [66.40, 67.99, 79], [64.80, 66.39, 78], [63.20, 64.79, 77], [61.60, 63.19, 76],
+    [60.00, 61.59, 75], [56.00, 59.99, 74], [52.00, 55.99, 73], [48.00, 51.99, 72],
+    [44.00, 47.99, 71], [40.00, 43.99, 70], [36.00, 39.99, 69], [32.00, 35.99, 68],
+    [28.00, 31.99, 67], [24.00, 27.99, 66], [20.00, 23.99, 65], [16.00, 19.99, 64],
+    [12.00, 15.99, 63], [8.00, 11.99, 62], [4.00, 7.99, 61], [0.00, 3.99, 60]
+  ];
+
+  for (const [min, max, transmuted] of table) {
+    if (initialGrade >= min && initialGrade <= max) return transmuted;
+  }
+  return 60;
+}
+
+function computeStudentGradeSummary(cls, studentId) {
+  const catTotals = {};
+  CATEGORIES.forEach(c => { catTotals[c.key] = { earned: 0, max: 0, pct: null }; });
+
+  cls.gradeItems.forEach(item => {
+    const raw = cls.scores[item.id]?.[studentId];
+    if (raw !== undefined && raw !== '' && !isNaN(parseFloat(raw))) {
+      catTotals[item.category].earned += parseFloat(raw);
+      catTotals[item.category].max += item.maxScore;
+    }
+  });
+
+  let weightedSum = 0;
+  let weightSum = 0;
+
+  CATEGORIES.forEach(c => {
+    const t = catTotals[c.key];
+    const w = parseFloat(cls.weights[c.key] ?? c.defaultWeight) || 0;
+    if (w > 0 && t.max > 0) {
+      t.pct = (t.earned / t.max) * 100;
+      weightedSum += t.pct * (w / 100);
+      weightSum += w;
+    } else if (t.max > 0) {
+      t.pct = (t.earned / t.max) * 100;
+    }
+  });
+
+  const initialGrade = weightSum > 0 ? (weightedSum / (weightSum / 100)) : null;
+  const quarterlyGrade = initialGrade !== null ? transmuteDepEdGrade(initialGrade) : '-';
+
+  return { catTotals, initialGrade, quarterlyGrade };
+}
+
+function renderGrades() {
+  const cls = getActiveClass();
+  const thead = document.getElementById('gradesHead');
+  const tbody = document.getElementById('gradesBody');
+
+  const itemHeaders = cls.gradeItems
+    .map(item => `<th>${item.category}<br>${item.title} (${item.maxScore})</th>`)
+    .join('');
+
+  const catHeaders = CATEGORIES
+    .map(c => `<th>${c.short} %</th>`)
+    .join('');
+
+  thead.innerHTML = `
+    <tr>
+      <th>#</th>
+      <th>Student Name</th>
+      ${itemHeaders}
+      ${catHeaders}
+      <th>Initial Grade</th>
+      <th>Quarterly Grade</th>
+    </tr>
+  `;
+
+  tbody.innerHTML = cls.students.map((stu, i) => {
+    const summary = computeStudentGradeSummary(cls, stu.id);
+    const cells = cls.gradeItems.map(item => {
+      const val = cls.scores[item.id]?.[stu.id] ?? '';
+      return `<td><input class="score-input" type="number" min="0" max="${item.maxScore}" step="any" value="${val}" onchange="setScore('${item.id}', '${stu.id}', this.value)"></td>`;
+    }).join('');
+
+    const catCells = CATEGORIES.map(c => {
+      const pct = summary.catTotals[c.key].pct;
+      return `<td>${pct !== null ? pct.toFixed(1) + '%' : '-'}</td>`;
+    }).join('');
+
+    const initStr = summary.initialGrade !== null ? summary.initialGrade.toFixed(2) : '-';
+
+    return `
+      <tr>
+        <td>${i + 1}</td>
+        <td>${stu.name}</td>
+        ${cells}
+        ${catCells}
+        <td>${initStr}</td>
+        <td><strong>${summary.quarterlyGrade}</strong></td>
+      </tr>
+    `;
+  }).join('');
+}
+
+async function syncAllToSheet() {
+  const cls = getActiveClass();
+  const url = (document.getElementById('scriptUrl').value || db.scriptUrl || '').trim();
+  if (!cls) return alert('Select a classroom first.');
+  if (!url) return alert('Paste your Google Apps Script Web App URL first.');
+  if (!navigator.onLine) return setStatus('Offline right now. Data remains safely saved on your device.');
+
+  setStatus('Syncing attendance and grades to Google Sheets...');
+
+  const attRows = cls.students.map(stu => {
+    const stats = getStudentAttendanceStats(cls, stu.id);
+    return {
+      name: stu.name,
+      sex: stu.sex,
+      present: stats.present,
+      absent: stats.absent,
+      late: stats.late,
+      excused: stats.excused,
+      absencePct: stats.absencePct
+    };
+  });
+
+  const gradeRows = cls.students.map(stu => {
+    const g = computeStudentGradeSummary(cls, stu.id);
+    return {
+      name: stu.name,
+      sex: stu.sex,
+      wwPct: g.catTotals['Written Works'].pct !== null ? g.catTotals['Written Works'].pct.toFixed(1) + '%' : '-',
+      oralPct: g.catTotals['Oral'].pct !== null ? g.catTotals['Oral'].pct.toFixed(1) + '%' : '-',
+      ptPct: g.catTotals['Performance Task'].pct !== null ? g.catTotals['Performance Task'].pct.toFixed(1) + '%' : '-',
+      sum1Pct: g.catTotals['Summative 1'].pct !== null ? g.catTotals['Summative 1'].pct.toFixed(1) + '%' : '-',
+      sum2Pct: g.catTotals['Summative 2'].pct !== null ? g.catTotals['Summative 2'].pct.toFixed(1) + '%' : '-',
+      examPct: g.catTotals['Exam'].pct !== null ? g.catTotals['Exam'].pct.toFixed(1) + '%' : '-',
+      initialGrade: g.initialGrade !== null ? g.initialGrade.toFixed(2) : '-',
+      quarterlyGrade: g.quarterlyGrade
+    };
+  });
+
+  try {
+    await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        type: 'attendance',
+        className: `${cls.gradeLevel}_${cls.name}_${cls.subject}_Att`,
+        gradeLevel: cls.gradeLevel,
+        subject: cls.subject,
+        rows: attRows
+      })
+    });
+
+    await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        type: 'grades',
+        className: `${cls.gradeLevel}_${cls.name}_${cls.subject}_Grd`,
+        gradeLevel: cls.gradeLevel,
+        subject: cls.subject,
+        rows: gradeRows
+      })
+    });
+
+    setStatus(`Synced ${cls.gradeLevel} - ${cls.name} (${cls.subject}) at ${new Date().toLocaleTimeString()}.`);
+  } catch (err) {
+    setStatus('Sync failed or connection interrupted: ' + err.message);
+  }
+}
+
+function renderAll() {
+  document.getElementById('scriptUrl').value = db.scriptUrl || '';
+  const select = document.getElementById('classSelect');
+  select.innerHTML = db.classes.map(c =>
+    `<option value="${c.id}" ${c.id === db.activeClassId ? 'selected' : ''}>${c.gradeLevel || ''} - ${c.name} (${c.subject || ''})</option>`
+  ).join('');
+
+  const cls = getActiveClass();
+  const metaPill = document.getElementById('activeClassMeta');
+  document.getElementById('workspace').style.display = cls ? 'block' : 'none';
+
+  if (cls) {
+    metaPill.style.display = 'inline-block';
+    metaPill.textContent = `${cls.gradeLevel} | ${cls.subject} | ${cls.students.length} Students`;
+    renderWeightsInputs();
+    renderAttendance();
+    renderGrades();
+  } else {
+    metaPill.style.display = 'none';
+  }
+}
+
+document.getElementById('attDate').value = new Date().toISOString().slice(0, 10);
+renderAll();
+</script>
+</body>
+</html>
