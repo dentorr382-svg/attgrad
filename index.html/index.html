@@ -1,1036 +1,2783 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-  <meta name="theme-color" content="#2563eb">
-  <link rel="manifest" href="./manifest.json">
-  <title>Classroom Attendance & Gradebook</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f766e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Classroom Attendance & Gradebook — DepEd Term 1–3</title>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#f0fdfa',
+              100: '#ccfbf1',
+              200: '#99f6e4',
+              500: '#14b8a6',
+              600: '#0d9488',
+              700: '#0f766e',
+              800: '#115e59',
+              900: '#134e4a',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- SheetJS (XLSX) for Excel/CSV Import & SF2 / Gradebook Export -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
   <style>
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-      margin: 0;
-      padding: 10px;
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* Custom scrollbar for wide gradebook tables */
+    .table-scroll::-webkit-scrollbar {
+      height: 8px;
+      width: 8px;
+    }
+    .table-scroll::-webkit-scrollbar-track {
       background: #f1f5f9;
-      color: #0f172a;
-      font-size: 15px;
-    }
-    .app { max-width: 1120px; margin: 0 auto; padding-bottom: 28px; }
-    .card {
-      background: #ffffff;
-      border-radius: 12px;
-      padding: 14px;
-      margin-bottom: 12px;
-      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
-    }
-    h1 { font-size: 20px; margin: 0 0 6px 0; }
-    h2 { font-size: 18px; margin: 0 0 10px 0; }
-    h3 { font-size: 15px; margin: 0 0 8px 0; color: #334155; }
-    .row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; align-items: center; }
-    .between { justify-content: space-between; }
-
-    /* 16px font prevents mobile browsers from auto-zooming on focus */
-    input, select, button {
-      padding: 11px 12px;
-      font-size: 16px;
-      border-radius: 8px;
-      border: 1px solid #cbd5e1;
-      min-height: 46px;
-    }
-    input, select { flex: 1 1 180px; background: #ffffff; color: #0f172a; }
-    button {
-      background: #2563eb;
-      color: #ffffff;
-      border: none;
-      font-weight: 600;
-      cursor: pointer;
-      touch-action: manipulation;
-    }
-    button:active { opacity: 0.85; transform: scale(0.99); }
-    button.secondary { background: #475569; }
-    button.success { background: #15803d; }
-    button.danger { background: #dc2626; }
-    button.active-tab { background: #0f172a; }
-
-    .tab-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
-
-    .class-item {
-      border: 1px solid #e2e8f0;
-      border-radius: 10px;
-      padding: 12px;
-      margin-bottom: 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      background: #f8fafc;
-    }
-    .class-title { font-size: 16px; font-weight: 700; color: #0f172a; }
-    .class-sub { font-size: 13px; color: #475569; margin-top: 2px; }
-    .class-actions { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; }
-
-    .table-wrap {
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-      border: 1px solid #e2e8f0;
       border-radius: 8px;
     }
-    table { width: 100%; border-collapse: collapse; font-size: 14px; }
-    th, td {
-      border-bottom: 1px solid #e2e8f0;
-      border-right: 1px solid #e2e8f0;
-      padding: 8px 7px;
-      text-align: left;
-      white-space: nowrap;
+    .table-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 8px;
     }
-    th { background: #f8fafc; font-weight: 700; color: #334155; }
-    th.sticky-col, td.sticky-col {
+    .table-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    /* Sticky columns for gradebook */
+    .sticky-col-1 {
       position: sticky;
       left: 0;
-      z-index: 2;
-      background: #ffffff;
-      box-shadow: 2px 0 4px rgba(0, 0, 0, 0.04);
-      max-width: 155px;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      z-index: 10;
     }
-    th.sticky-col { background: #f8fafc; z-index: 3; }
-
-    .badge { padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; }
-    .boy { background: #dbeafe; color: #1d4ed8; }
-    .girl { background: #fce7f3; color: #be185d; }
-
-    .att-select {
-      min-height: 40px;
-      padding: 6px 8px;
-      font-size: 15px;
-      font-weight: 600;
-      min-width: 112px;
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
     }
-    .att-Present { background: #dcfce7; color: #166534; border-color: #86efac; }
-    .att-Absent { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
-    .att-Late { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
-    .att-Excused { background: #e0e7ff; color: #3730a3; border-color: #a5b4fc; }
-
-    .info-pill {
-      background: #eff6ff;
-      color: #1e40af;
-      padding: 8px 12px;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 700;
-      display: inline-block;
-    }
-    .score-input { width: 72px; min-height: 40px; padding: 6px; font-size: 16px; text-align: center; }
-    .weight-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 10px; }
-    .weight-box { display: flex; flex-direction: column; font-size: 12px; font-weight: 700; color: #334155; }
-    .weight-box input { width: 100%; margin-top: 4px; min-height: 42px; padding: 6px 8px; }
-    .status-msg { font-size: 13px; color: #475569; line-height: 1.4; }
-    .summary-strip {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      background: #f8fafc;
-      padding: 8px 10px;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 600;
-      margin-bottom: 10px;
-    }
-
-    @media (min-width: 640px) {
-      body { padding: 16px; }
-      .class-item { flex-direction: row; align-items: center; }
-      .class-actions { display: flex; }
-      .weight-grid { grid-template-columns: repeat(3, 1fr); }
-    }
-    @media (max-width: 639px) {
-      .mobile-full { width: 100%; flex: 1 1 100%; }
+    .animate-fade-in {
+      animation: fadeIn 0.2s ease-out forwards;
     }
   </style>
 </head>
-<body>
-<div class="app">
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
 
-  <!-- MAIN HOME PAGE -->
-  <div id="mainPage">
-    <div class="card">
-      <h1>Classroom Attendance &amp; Gradebook</h1>
-      <div id="netStatus" class="status-msg">Offline-ready on device. Syncs to Google Sheets when signal is available.</div>
-    </div>
+  <!-- Toast Notification Container (Replaces alert/confirm) -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
-    <div class="card">
-      <h2>1. My Classrooms</h2>
-      <div id="classListContainer"></div>
-    </div>
-
-    <div class="card">
-      <h2>2. Add a New Classroom</h2>
-      <div class="row">
-        <input class="mobile-full" type="text" id="newClassName" placeholder="Section / Class Name (e.g., Rizal)">
-        <select class="mobile-full" id="newGradeLevel">
-          <option value="">-- Select Grade Level --</option>
-          <option value="Grade 1">Grade 1</option>
-          <option value="Grade 2">Grade 2</option>
-          <option value="Grade 3">Grade 3</option>
-          <option value="Grade 4">Grade 4</option>
-          <option value="Grade 5">Grade 5</option>
-          <option value="Grade 6">Grade 6</option>
-          <option value="Grade 7">Grade 7</option>
-          <option value="Grade 8">Grade 8</option>
-          <option value="Grade 9">Grade 9</option>
-          <option value="Grade 10">Grade 10</option>
-          <option value="Grade 11">Grade 11 (SHS)</option>
-          <option value="Grade 12">Grade 12 (SHS)</option>
-        </select>
-        <select class="mobile-full" id="newSubject" onchange="toggleCustomSubjectInput()">
-          <option value="">-- Select Subject --</option>
-          <option value="English">English</option>
-          <option value="Filipino">Filipino</option>
-          <option value="Mathematics">Mathematics</option>
-          <option value="Science">Science</option>
-          <option value="Araling Panlipunan">Araling Panlipunan</option>
-          <option value="MAPEH">MAPEH</option>
-          <option value="TLE / EPP">TLE / EPP</option>
-          <option value="Edukasyon sa Pagpapakatao (EsP) / GMRC">Edukasyon sa Pagpapakatao (EsP) / GMRC</option>
-          <option value="Other">Other (Custom Subject)</option>
-        </select>
-        <input class="mobile-full" type="text" id="customSubject" placeholder="Type Subject Name" style="display:none;">
-        <button class="mobile-full" onclick="createClass()">+ Create Classroom</button>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>3. Google Sheets Sync (When Online)</h2>
-      <div class="row">
-        <input class="mobile-full" type="url" id="scriptUrl" placeholder="Paste Google Apps Script /exec URL" oninput="saveScriptUrl()" onchange="saveScriptUrl()">
-        <button class="success mobile-full" onclick="syncAllClassesToSheet()">Sync All Classes Now</button>
-      </div>
-      <div id="homeSyncStatus" class="status-msg">Saved locally on your phone even with no signal.</div>
-    </div>
-  </div>
-
-  <!-- CLASSROOM WORKSPACE PAGE -->
-  <div id="classroomPage" style="display:none;">
-    <div class="card">
-      <div class="row between">
-        <button type="button" class="secondary mobile-full" onclick="saveAndReturnHome()">&larr; Done / Back to Main Page</button>
-        <span id="activeClassMeta" class="info-pill mobile-full"></span>
-      </div>
-
-      <div class="tab-bar">
-        <button id="tabAtt" class="active-tab" onclick="switchTab('attendance')">Attendance</button>
-        <button id="tabGrades" class="secondary" onclick="switchTab('grades')">Grades</button>
-      </div>
-
-      <div class="row">
-        <button class="success mobile-full" onclick="syncActiveClassToSheet()">Sync This Class to Sheet</button>
-      </div>
-      <div id="classSyncStatus" class="status-msg">Auto-saves on device. Present is counted automatically.</div>
-
-      <details style="margin-top:10px; border-top:1px solid #e2e8f0; padding-top:10px;">
-        <summary style="font-weight:700; cursor:pointer; padding:4px 0;">Upload Student Roster (.xlsx / .csv) or Get Template</summary>
-        <div class="row" style="margin-top:10px;">
-          <input class="mobile-full" type="file" id="excelFile" accept=".xlsx,.xls,.csv" onchange="importExcel(event)">
-          <button type="button" class="secondary mobile-full" onclick="downloadStudentTemplate()">Download Excel/CSV Template</button>
+  <!-- Custom Confirmation Modal -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 animate-fade-in border border-slate-200">
+      <div class="flex items-start gap-3">
+        <div class="p-2.5 rounded-xl bg-amber-100 text-amber-700 shrink-0">
+          <i data-lucide="alert-triangle" class="w-6 h-6"></i>
         </div>
-      </details>
-    </div>
-
-    <!-- ATTENDANCE -->
-    <div class="card" id="attendanceSection">
-      <h2>Attendance</h2>
-      <div class="row">
-        <input class="mobile-full" type="date" id="attDate" onchange="onAttendanceDateChange()">
-        <button class="secondary mobile-full" onclick="resetAllPresentForDate()">Reset All to Present</button>
-        <button class="success mobile-full" onclick="saveAndReturnHome()">Save &amp; Back to Main Page</button>
+        <div>
+          <h3 id="confirm-title" class="text-lg font-bold text-slate-900">Confirm Action</h3>
+          <p id="confirm-message" class="text-sm text-slate-600 mt-1">Are you sure you want to proceed?</p>
+        </div>
       </div>
-
-      <div id="todaySummaryStrip" class="summary-strip"></div>
-
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>#</th>
-              <th class="sticky-col">Student Name</th>
-              <th>Sex</th>
-              <th>Today's Status</th>
-              <th>P</th>
-              <th>A</th>
-              <th>L</th>
-              <th>E</th>
-              <th>Abs %</th>
-            </tr>
-          </thead>
-          <tbody id="attendanceBody"></tbody>
-        </table>
-      </div>
-      <div class="row" style="margin-top:14px;">
-        <button type="button" class="success mobile-full" onclick="saveAndReturnHome()">&larr; Done / Back to Main Page</button>
-      </div>
-    </div>
-
-    <!-- GRADES -->
-    <div class="card" id="gradesSection" style="display:none;">
-      <h2>Grades &amp; DepEd Transmutation</h2>
-
-      <details style="margin-bottom:12px; border:1px solid #e2e8f0; border-radius:8px; padding:10px;">
-        <summary style="font-weight:700; cursor:pointer;">Component Weights (<span id="weightTotalLabel">Total: 100%</span>)</summary>
-        <div class="weight-grid" id="weightsRow" style="margin-top:10px;"></div>
-        <button class="secondary mobile-full" onclick="applyRecommendedWeightsForClass()">Auto-Fill Weights for Grade &amp; Subject</button>
-      </details>
-
-      <h3>Add Grade Item</h3>
-      <div class="row">
-        <select class="mobile-full" id="gradeCategory">
-          <option value="Written Works">Written Works</option>
-          <option value="Oral">Oral</option>
-          <option value="Performance Task">Performance Task</option>
-          <option value="Summative 1">Summative 1</option>
-          <option value="Summative 2">Summative 2</option>
-          <option value="Exam">Exam</option>
-        </select>
-        <input class="mobile-full" type="text" id="itemTitle" placeholder="Item Title (e.g., WW 1, Oral 1, PT 1)">
-        <input class="mobile-full" type="number" id="itemMaxScore" placeholder="Max Score (HPS)" min="1" step="any">
-        <button class="mobile-full" onclick="addGradeItem()">+ Add Grade Item</button>
-      </div>
-
-      <div class="table-wrap">
-        <table>
-          <thead id="gradesHead"></thead>
-          <tbody id="gradesBody"></tbody>
-        </table>
-      </div>
-      <div class="row" style="margin-top:14px;">
-        <button type="button" class="secondary mobile-full" onclick="saveAndReturnHome()">&larr; Done / Back to Main Page</button>
+      <div class="flex justify-end gap-2 mt-6">
+        <button id="confirm-cancel-btn" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition">Cancel</button>
+        <button id="confirm-ok-btn" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 transition">Confirm</button>
       </div>
     </div>
   </div>
 
-</div>
-
-<script>
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
-  });
-}
-
-const STORAGE_KEY = 'teacher_class_app_v6';
-const DEFAULT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzuHiD_S0ZQZNyrWnO9IvFfhaUAUmlLtTYNO62yiHcK483BF3TcaoHCM7KVAWUjXvYl/exec';
-
-const CATEGORIES = [
-  { key: 'Written Works', short: 'WW', defaultWeight: 20 },
-  { key: 'Oral', short: 'Oral', defaultWeight: 10 },
-  { key: 'Performance Task', short: 'PT', defaultWeight: 30 },
-  { key: 'Summative 1', short: 'Sum 1', defaultWeight: 10 },
-  { key: 'Summative 2', short: 'Sum 2', defaultWeight: 10 },
-  { key: 'Exam', short: 'Exam', defaultWeight: 20 }
-];
-
-let db = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{"classes": [], "activeClassId": null, "scriptUrl": ""}');
-let currentView = 'main';
-let autoSyncTimer = null;
-
-function getEffectiveScriptUrl() {
-  const fromInput = document.getElementById('scriptUrl')?.value?.trim();
-  if (fromInput) return fromInput;
-  if (db.scriptUrl && db.scriptUrl.trim()) return db.scriptUrl.trim();
-  if (DEFAULT_SCRIPT_URL) return DEFAULT_SCRIPT_URL.trim();
-  return '';
-}
-
-function saveDb() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
-}
-
-function saveScriptUrl() {
-  const val = document.getElementById('scriptUrl').value.trim();
-  db.scriptUrl = val;
-  saveDb();
-}
-
-function scheduleAutoSync() {
-  const url = getEffectiveScriptUrl();
-  if (!url || !navigator.onLine || db.classes.length === 0) return;
-  clearTimeout(autoSyncTimer);
-  autoSyncTimer = setTimeout(() => {
-    syncAllClassesToSheet(true);
-  }, 1500);
-}
-
-function updateNetworkBanner() {
-  const el = document.getElementById('netStatus');
-  if (!el) return;
-  el.textContent = navigator.onLine
-    ? 'Online: Ready to sync with Google Sheets.'
-    : 'Offline mode: All changes save safely on this device. Syncs when back in signal.';
-}
-
-// Ensures every student on a recorded date has an explicit status ('Present' by default)
-function ensureDateRecorded(cls, dateKey, shouldPersist = true) {
-  if (!cls || !dateKey || !Array.isArray(cls.students) || cls.students.length === 0) return;
-  if (!cls.attendance || typeof cls.attendance !== 'object') cls.attendance = {};
-  let changed = false;
-  if (!cls.attendance[dateKey] || typeof cls.attendance[dateKey] !== 'object') {
-    cls.attendance[dateKey] = {};
-    changed = true;
-  }
-  cls.students.forEach(s => {
-    if (!cls.attendance[dateKey][s.id]) {
-      cls.attendance[dateKey][s.id] = 'Present';
-      changed = true;
-    }
-  });
-  if (changed && shouldPersist) saveDb();
-}
-
-function onAttendanceDateChange() {
-  const cls = getActiveClass();
-  const dateKey = document.getElementById('attDate').value;
-  if (cls && dateKey) {
-    ensureDateRecorded(cls, dateKey, true);
-  }
-  renderAttendance();
-}
-
-function goToMainPage() {
-  currentView = 'main';
-  renderApp();
-  window.scrollTo(0, 0);
-  scheduleAutoSync();
-}
-
-function openClassroom(classId, tab = 'attendance') {
-  db.activeClassId = classId;
-  const cls = getActiveClass();
-  const dateKey = document.getElementById('attDate').value;
-  if (cls && dateKey) {
-    ensureDateRecorded(cls, dateKey, false);
-  }
-  saveDb();
-  currentView = 'classroom';
-  renderApp();
-  switchTab(tab);
-  window.scrollTo(0, 0);
-}
-
-function saveAndReturnHome() {
-  const cls = getActiveClass();
-  const dateKey = document.getElementById('attDate').value;
-  if (cls && dateKey) {
-    ensureDateRecorded(cls, dateKey, false);
-  }
-  saveDb();
-  goToMainPage();
-}
-
-function deleteClassroom(classId) {
-  const cls = db.classes.find(c => c.id === classId);
-  if (!cls) return;
-  if (!confirm(`Delete ${cls.gradeLevel} - ${cls.name} (${cls.subject})?`)) return;
-  db.classes = db.classes.filter(c => c.id !== classId);
-  if (db.activeClassId === classId) db.activeClassId = null;
-  saveDb();
-  renderApp();
-}
-
-function downloadStudentTemplate() {
-  const rows = [
-    ['Name', 'Gender', 'Status', 'Notes'],
-    ['Dela Cruz, Juan', 'Boy', 'Present', ''],
-    ['Reyes, Marco', 'Boy', 'Present', ''],
-    ['Santos, Leo', 'Boy', 'Late', 'Arrived 7:45 AM'],
-    ['Bautista, Sofia', 'Girl', 'Present', ''],
-    ['Mendoza, Chloe', 'Girl', 'Absent', 'Excused note'],
-    ['Torres, Mia', 'Girl', 'Present', '']
-  ];
-
-  if (typeof XLSX !== 'undefined') {
-    const ws = XLSX.utils.aoa_to_sheet(rows);
-    ws['!cols'] = [{ wch: 24 }, { wch: 10 }, { wch: 12 }, { wch: 22 }];
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'Students');
-    XLSX.writeFile(wb, 'student_roster_template.xlsx');
-  } else {
-    const csvContent = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.setAttribute('download', 'student_roster_template.csv');
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-  }
-}
-
-function toggleCustomSubjectInput() {
-  const subj = document.getElementById('newSubject').value;
-  document.getElementById('customSubject').style.display = subj === 'Other' ? 'block' : 'none';
-}
-
-function getSelectedSubjectValue() {
-  const subj = document.getElementById('newSubject').value;
-  if (subj === 'Other') {
-    return document.getElementById('customSubject').value.trim() || 'Custom Subject';
-  }
-  return subj || 'General Subject';
-}
-
-function getRecommendedWeights(gradeLevel, subject) {
-  const g = String(gradeLevel || '');
-  const s = String(subject || '').toLowerCase();
-  const isSHS = g.includes('11') || g.includes('12');
-
-  if (isSHS) {
-    return { 'Written Works': 15, 'Oral': 0, 'Performance Task': 50, 'Summative 1': 5, 'Summative 2': 5, 'Exam': 25 };
-  }
-  if (s.includes('english') || s.includes('filipino') || s.includes('araling') || s.includes('esp') || s.includes('gmrc')) {
-    return { 'Written Works': 20, 'Oral': 10, 'Performance Task': 50, 'Summative 1': 0, 'Summative 2': 0, 'Exam': 20 };
-  }
-  if (s.includes('math') || s.includes('science')) {
-    return { 'Written Works': 25, 'Oral': 5, 'Performance Task': 40, 'Summative 1': 5, 'Summative 2': 5, 'Exam': 20 };
-  }
-  return { 'Written Works': 15, 'Oral': 5, 'Performance Task': 60, 'Summative 1': 0, 'Summative 2': 0, 'Exam': 20 };
-}
-
-function getActiveClass() {
-  const cls = db.classes.find(c => c.id === db.activeClassId) || null;
-  if (cls) {
-    if (!cls.weights) cls.weights = getRecommendedWeights(cls.gradeLevel, cls.subject);
-    if (!cls.gradeLevel) cls.gradeLevel = 'Unspecified Grade';
-    if (!cls.subject) cls.subject = 'Unspecified Subject';
-  }
-  return cls;
-}
-
-function createClass() {
-  const nameInput = document.getElementById('newClassName');
-  const gradeLevel = document.getElementById('newGradeLevel').value || 'Unspecified Grade';
-  const subject = getSelectedSubjectValue();
-  const sectionName = nameInput.value.trim();
-  if (!sectionName) return alert('Enter a section or classroom name.');
-
-  const newClass = {
-    id: 'cls_' + Date.now(),
-    name: sectionName,
-    gradeLevel,
-    subject,
-    students: [],
-    attendance: {},
-    gradeItems: [],
-    scores: {},
-    weights: getRecommendedWeights(gradeLevel, subject)
-  };
-  db.classes.push(newClass);
-  db.activeClassId = newClass.id;
-  nameInput.value = '';
-  document.getElementById('customSubject').value = '';
-  saveDb();
-  openClassroom(newClass.id, 'attendance');
-}
-
-function applyRecommendedWeightsForClass() {
-  const cls = getActiveClass();
-  if (!cls) return;
-  cls.weights = getRecommendedWeights(cls.gradeLevel, cls.subject);
-  saveDb();
-  renderWeightsInputs();
-  renderGrades();
-}
-
-function normalizeSex(raw) {
-  const v = String(raw || '').trim().toLowerCase();
-  if (['f', 'female', 'girl', 'girls'].includes(v)) return 'Girl';
-  if (['m', 'male', 'boy', 'boys'].includes(v)) return 'Boy';
-  return null;
-}
-
-function normalizeAttStatus(raw) {
-  const v = String(raw || '').trim().toLowerCase();
-  if (v === 'absent' || v === 'a') return 'Absent';
-  if (v === 'late' || v === 'l') return 'Late';
-  if (v === 'excused' || v === 'e') return 'Excused';
-  if (v === 'present' || v === 'p') return 'Present';
-  return null;
-}
-
-function importExcel(event) {
-  const cls = getActiveClass();
-  if (!cls) return;
-  const file = event.target.files[0];
-  if (!file) return;
-
-  const reader = new FileReader();
-  reader.onload = function(e) {
-    const data = new Uint8Array(e.target.result);
-    const workbook = XLSX.read(data, { type: 'array' });
-    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-    const rows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
-
-    const parsed = rows.map((row, idx) => {
-      const nameVal = row.Name || row.Student || row['Student Name'] || Object.values(row)[0] || '';
-      const sexVal = normalizeSex(row.Gender || row.Sex || row.Category || '');
-      const statusVal = normalizeAttStatus(row.Status || row.Attendance || '');
-      return {
-        id: 'stu_' + Date.now() + '_' + idx,
-        name: String(nameVal).trim(),
-        sex: sexVal || 'Boy',
-        explicitSex: sexVal !== null,
-        initialStatus: statusVal,
-        originalIndex: idx
-      };
-    }).filter(s => s.name);
-
-    if (parsed.some(s => s.explicitSex)) {
-      parsed.sort((a, b) => {
-        if (a.sex === b.sex) return a.originalIndex - b.originalIndex;
-        return a.sex === 'Boy' ? -1 : 1;
-      });
-    }
-
-    cls.students = parsed.map(({ id, name, sex }) => ({ id, name, sex }));
-
-    const dateKey = document.getElementById('attDate').value;
-    if (dateKey && cls.students.length > 0) {
-      if (!cls.attendance) cls.attendance = {};
-      cls.attendance[dateKey] = {};
-      parsed.forEach(s => {
-        cls.attendance[dateKey][s.id] = s.initialStatus || 'Present';
-      });
-    }
-
-    saveDb();
-    renderApp();
-    event.target.value = '';
-  };
-  reader.readAsArrayBuffer(file);
-}
-
-function switchTab(tab) {
-  const isAtt = tab === 'attendance';
-  document.getElementById('attendanceSection').style.display = isAtt ? 'block' : 'none';
-  document.getElementById('gradesSection').style.display = isAtt ? 'none' : 'block';
-  document.getElementById('tabAtt').className = isAtt ? 'active-tab' : 'secondary';
-  document.getElementById('tabGrades').className = !isAtt ? 'active-tab' : 'secondary';
-}
-
-function getStudentAttendanceStats(cls, studentId) {
-  const dates = Object.keys(cls.attendance || {});
-  let present = 0, absent = 0, late = 0, excused = 0, totalDays = 0;
-  dates.forEach(d => {
-    const dayRecord = cls.attendance[d];
-    if (dayRecord && typeof dayRecord === 'object') {
-      totalDays++;
-      const st = dayRecord[studentId] || 'Present';
-      if (st === 'Present') present++;
-      else if (st === 'Absent') absent++;
-      else if (st === 'Late') late++;
-      else if (st === 'Excused') excused++;
-    }
-  });
-  const absencePctNum = totalDays > 0 ? (absent / totalDays) * 100 : 0;
-  return {
-    present, absent, late, excused, totalDays,
-    absencePct: totalDays > 0 ? absencePctNum.toFixed(1) + '%' : '0.0%'
-  };
-}
-
-function setStudentAttendance(studentId, status) {
-  const cls = getActiveClass();
-  const dateKey = document.getElementById('attDate').value;
-  if (!cls || !dateKey) return;
-  ensureDateRecorded(cls, dateKey, false);
-  cls.attendance[dateKey][studentId] = status;
-  saveDb();
-  renderAttendance();
-}
-
-function resetAllPresentForDate() {
-  const cls = getActiveClass();
-  const dateKey = document.getElementById('attDate').value;
-  if (!cls || !dateKey || cls.students.length === 0) return;
-  if (!cls.attendance) cls.attendance = {};
-  cls.attendance[dateKey] = {};
-  cls.students.forEach(s => {
-    cls.attendance[dateKey][s.id] = 'Present';
-  });
-  saveDb();
-  renderAttendance();
-}
-
-function renderAttendance() {
-  const cls = getActiveClass();
-  if (!cls) return;
-  const tbody = document.getElementById('attendanceBody');
-  const strip = document.getElementById('todaySummaryStrip');
-  const dateKey = document.getElementById('attDate').value;
-  if (dateKey && cls.students.length > 0) {
-    ensureDateRecorded(cls, dateKey, false);
-  }
-  const dayMap = (cls.attendance && cls.attendance[dateKey]) || {};
-
-  let todayP = 0, todayA = 0, todayL = 0, todayE = 0;
-  cls.students.forEach(stu => {
-    const cur = dayMap[stu.id] || 'Present';
-    if (cur === 'Present') todayP++;
-    else if (cur === 'Absent') todayA++;
-    else if (cur === 'Late') todayL++;
-    else if (cur === 'Excused') todayE++;
-  });
-
-  strip.innerHTML = `
-    <span>Total: ${cls.students.length}</span>
-    <span>Present: ${todayP}</span>
-    <span>Absent: ${todayA}</span>
-    <span>Late: ${todayL}</span>
-    <span>Excused: ${todayE}</span>
-  `;
-
-  tbody.innerHTML = cls.students.map((stu, i) => {
-    const stats = getStudentAttendanceStats(cls, stu.id);
-    const curStatus = dayMap[stu.id] || 'Present';
-    const options = ['Present', 'Absent', 'Late', 'Excused']
-      .map(opt => `<option value="${opt}" ${curStatus === opt ? 'selected' : ''}>${opt}</option>`)
-      .join('');
-
-    return `
-      <tr>
-        <td>${i + 1}</td>
-        <td class="sticky-col">${stu.name}</td>
-        <td><span class="badge ${stu.sex === 'Girl' ? 'girl' : 'boy'}">${stu.sex}</span></td>
-        <td><select class="att-select att-${curStatus}" onchange="setStudentAttendance('${stu.id}', this.value)">${options}</select></td>
-        <td>${stats.present}</td>
-        <td>${stats.absent}</td>
-        <td>${stats.late}</td>
-        <td>${stats.excused}</td>
-        <td><strong>${stats.absencePct}</strong></td>
-      </tr>
-    `;
-  }).join('');
-}
-
-function renderWeightsInputs() {
-  const cls = getActiveClass();
-  if (!cls) return;
-  const row = document.getElementById('weightsRow');
-  let sum = 0;
-
-  row.innerHTML = CATEGORIES.map(cat => {
-    const w = parseFloat(cls.weights[cat.key] ?? cat.defaultWeight) || 0;
-    sum += w;
-    return `
-      <div class="weight-box">
-        <span>${cat.key} (%)</span>
-        <input type="number" min="0" max="100" step="any" value="${w}" onchange="updateWeight('${cat.key}', this.value)">
+  <!-- Top Navigation Header -->
+  <header class="bg-brand-800 text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 cursor-pointer" onclick="app.showDashboard()">
+        <div class="bg-white/15 p-2.5 rounded-xl border border-white/20">
+          <i data-lucide="book-open-check" class="w-6 h-6 text-brand-100"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-tight">Classroom Attendance & Gradebook</h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-brand-600 text-brand-50 border border-brand-500">DepEd Term 1–3</span>
+          </div>
+          <p class="text-xs text-brand-200 flex items-center gap-2 mt-0.5">
+            <span id="network-badge" class="inline-flex items-center gap-1.5 font-medium">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span> Online
+            </span>
+            <span>•</span>
+            <span id="storage-badge" class="text-brand-100">IndexedDB Ready</span>
+          </p>
+        </div>
       </div>
-    `;
-  }).join('');
 
-  document.getElementById('weightTotalLabel').textContent = `Total: ${sum}%`;
-}
+      <!-- Global Header Actions -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <button id="install-pwa-btn" onclick="app.triggerInstallPWA()" class="hidden items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold shadow-sm transition">
+          <i data-lucide="download" class="w-4 h-4"></i> Install App
+        </button>
 
-function updateWeight(catKey, val) {
-  const cls = getActiveClass();
-  cls.weights[catKey] = Math.max(0, parseFloat(val) || 0);
-  saveDb();
-  renderWeightsInputs();
-  renderGrades();
-}
+        <button onclick="app.openSyncModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold border border-white/15 transition">
+          <i data-lucide="cloud-upload" class="w-4 h-4 text-brand-200"></i>
+          <span>Google Sheets</span>
+        </button>
 
-function addGradeItem() {
-  const cls = getActiveClass();
-  const category = document.getElementById('gradeCategory').value;
-  const title = document.getElementById('itemTitle').value.trim();
-  const maxScore = parseFloat(document.getElementById('itemMaxScore').value);
-  if (!cls || !title || !(maxScore > 0)) return alert('Enter a valid item title and max score.');
+        <button onclick="app.openTermDurationsModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold border border-white/15 transition" title="Configure Term 1–3 Start and End Dates">
+          <i data-lucide="calendar-range" class="w-4 h-4 text-brand-200"></i>
+          <span>Term Durations</span>
+        </button>
 
-  const itemId = 'item_' + Date.now();
-  cls.gradeItems.push({ id: itemId, category, title, maxScore });
-  cls.scores[itemId] = {};
-  document.getElementById('itemTitle').value = '';
-  document.getElementById('itemMaxScore').value = '';
-  saveDb();
-  renderGrades();
-}
+        <button onclick="app.exportJSONBackup()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold border border-white/15 transition" title="Download full JSON backup">
+          <i data-lucide="hard-drive-download" class="w-4 h-4 text-brand-200"></i>
+          <span class="hidden md:inline">Backup (.json)</span>
+        </button>
 
-function setScore(itemId, studentId, val) {
-  const cls = getActiveClass();
-  if (!cls.scores[itemId]) cls.scores[itemId] = {};
-  const num = parseFloat(val);
-  cls.scores[itemId][studentId] = isNaN(num) ? '' : num;
-  saveDb();
-  renderGrades();
-}
-
-function transmuteDepEdGrade(initialGrade) {
-  if (initialGrade === null || isNaN(initialGrade)) return '-';
-  if (initialGrade >= 100) return 100;
-  if (initialGrade < 0) return 60;
-
-  const table = [
-    [98.40, 99.99, 99], [96.80, 98.39, 98], [95.20, 96.79, 97], [93.60, 95.19, 96],
-    [92.00, 93.59, 95], [90.40, 91.99, 94], [88.80, 90.39, 93], [87.20, 88.79, 92],
-    [85.60, 87.19, 91], [84.00, 85.59, 90], [82.40, 83.99, 89], [80.80, 82.39, 88],
-    [79.20, 80.79, 87], [77.60, 79.19, 86], [76.00, 77.59, 85], [74.40, 75.99, 84],
-    [72.80, 74.39, 83], [71.20, 72.79, 82], [69.60, 71.19, 81], [68.00, 69.59, 80],
-    [66.40, 67.99, 79], [64.80, 66.39, 78], [63.20, 64.79, 77], [61.60, 63.19, 76],
-    [60.00, 61.59, 75], [56.00, 59.99, 74], [52.00, 55.99, 73], [48.00, 51.99, 72],
-    [44.00, 47.99, 71], [40.00, 43.99, 70], [36.00, 39.99, 69], [32.00, 35.99, 68],
-    [28.00, 31.99, 67], [24.00, 27.99, 66], [20.00, 23.99, 65], [16.00, 19.99, 64],
-    [12.00, 15.99, 63], [8.00, 11.99, 62], [4.00, 7.99, 61], [0.00, 3.99, 60]
-  ];
-
-  for (const [min, max, transmuted] of table) {
-    if (initialGrade >= min && initialGrade <= max) return transmuted;
-  }
-  return 60;
-}
-
-function computeStudentGradeSummary(cls, studentId) {
-  const catTotals = {};
-  CATEGORIES.forEach(c => { catTotals[c.key] = { earned: 0, max: 0, pct: null }; });
-
-  cls.gradeItems.forEach(item => {
-    const raw = cls.scores[item.id]?.[studentId];
-    if (raw !== undefined && raw !== '' && !isNaN(parseFloat(raw))) {
-      catTotals[item.category].earned += parseFloat(raw);
-      catTotals[item.category].max += item.maxScore;
-    }
-  });
-
-  let weightedSum = 0;
-  let weightSum = 0;
-
-  CATEGORIES.forEach(c => {
-    const t = catTotals[c.key];
-    const w = parseFloat(cls.weights[c.key] ?? c.defaultWeight) || 0;
-    if (w > 0 && t.max > 0) {
-      t.pct = (t.earned / t.max) * 100;
-      weightedSum += t.pct * (w / 100);
-      weightSum += w;
-    } else if (t.max > 0) {
-      t.pct = (t.earned / t.max) * 100;
-    }
-  });
-
-  const initialGrade = weightSum > 0 ? (weightedSum / (weightSum / 100)) : null;
-  const quarterlyGrade = initialGrade !== null ? transmuteDepEdGrade(initialGrade) : '-';
-  return { catTotals, initialGrade, quarterlyGrade };
-}
-
-function renderGrades() {
-  const cls = getActiveClass();
-  if (!cls) return;
-  const thead = document.getElementById('gradesHead');
-  const tbody = document.getElementById('gradesBody');
-
-  const itemHeaders = cls.gradeItems
-    .map(item => `<th>${item.category}<br>${item.title} (${item.maxScore})</th>`)
-    .join('');
-
-  const catHeaders = CATEGORIES.map(c => `<th>${c.short} %</th>`).join('');
-
-  thead.innerHTML = `
-    <tr>
-      <th>#</th>
-      <th class="sticky-col">Student Name</th>
-      ${itemHeaders}
-      ${catHeaders}
-      <th>Initial</th>
-      <th>Quarterly</th>
-    </tr>
-  `;
-
-  tbody.innerHTML = cls.students.map((stu, i) => {
-    const summary = computeStudentGradeSummary(cls, stu.id);
-    const cells = cls.gradeItems.map(item => {
-      const val = cls.scores[item.id]?.[stu.id] ?? '';
-      return `<td><input class="score-input" type="number" inputmode="decimal" min="0" max="${item.maxScore}" step="any" value="${val}" onchange="setScore('${item.id}', '${stu.id}', this.value)"></td>`;
-    }).join('');
-
-    const catCells = CATEGORIES.map(c => {
-      const pct = summary.catTotals[c.key].pct;
-      return `<td>${pct !== null ? pct.toFixed(1) + '%' : '-'}</td>`;
-    }).join('');
-
-    const initStr = summary.initialGrade !== null ? summary.initialGrade.toFixed(2) : '-';
-
-    return `
-      <tr>
-        <td>${i + 1}</td>
-        <td class="sticky-col">${stu.name}</td>
-        ${cells}
-        ${catCells}
-        <td>${initStr}</td>
-        <td><strong>${summary.quarterlyGrade}</strong></td>
-      </tr>
-    `;
-  }).join('');
-}
-
-async function pushClassToSheet(cls, url) {
-  const attRows = cls.students.map(stu => {
-    const stats = getStudentAttendanceStats(cls, stu.id);
-    return {
-      name: stu.name,
-      sex: stu.sex,
-      present: stats.present,
-      absent: stats.absent,
-      late: stats.late,
-      excused: stats.excused,
-      absencePct: stats.absencePct
-    };
-  });
-
-  const gradeRows = cls.students.map(stu => {
-    const g = computeStudentGradeSummary(cls, stu.id);
-    return {
-      name: stu.name,
-      sex: stu.sex,
-      wwPct: g.catTotals['Written Works'].pct !== null ? g.catTotals['Written Works'].pct.toFixed(1) + '%' : '-',
-      oralPct: g.catTotals['Oral'].pct !== null ? g.catTotals['Oral'].pct.toFixed(1) + '%' : '-',
-      ptPct: g.catTotals['Performance Task'].pct !== null ? g.catTotals['Performance Task'].pct.toFixed(1) + '%' : '-',
-      sum1Pct: g.catTotals['Summative 1'].pct !== null ? g.catTotals['Summative 1'].pct.toFixed(1) + '%' : '-',
-      sum2Pct: g.catTotals['Summative 2'].pct !== null ? g.catTotals['Summative 2'].pct.toFixed(1) + '%' : '-',
-      examPct: g.catTotals['Exam'].pct !== null ? g.catTotals['Exam'].pct.toFixed(1) + '%' : '-',
-      initialGrade: g.initialGrade !== null ? g.initialGrade.toFixed(2) : '-',
-      quarterlyGrade: g.quarterlyGrade
-    };
-  });
-
-  await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({
-      type: 'attendance',
-      className: `${cls.gradeLevel}_${cls.name}_${cls.subject}_Att`,
-      gradeLevel: cls.gradeLevel,
-      subject: cls.subject,
-      rows: attRows
-    })
-  });
-
-  await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({
-      type: 'grades',
-      className: `${cls.gradeLevel}_${cls.name}_${cls.subject}_Grd`,
-      gradeLevel: cls.gradeLevel,
-      subject: cls.subject,
-      rows: gradeRows
-    })
-  });
-}
-
-async function syncActiveClassToSheet() {
-  const cls = getActiveClass();
-  const url = getEffectiveScriptUrl();
-  const statusEl = document.getElementById('classSyncStatus');
-  if (!cls) return;
-  if (!url) return alert('Paste your Google Apps Script /exec URL on the Main Page first.');
-  if (!navigator.onLine) {
-    statusEl.textContent = 'No signal right now. Data stays saved on your phone until you return to signal.';
-    return;
-  }
-
-  statusEl.textContent = 'Syncing this class to Google Sheets...';
-  try {
-    await pushClassToSheet(cls, url);
-    statusEl.textContent = `Synced ${cls.gradeLevel} - ${cls.name} (${cls.subject}) at ${new Date().toLocaleTimeString()}.`;
-  } catch (err) {
-    statusEl.textContent = 'Sync failed: ' + err.message;
-  }
-}
-
-async function syncAllClassesToSheet(isAuto = false) {
-  const url = getEffectiveScriptUrl();
-  const statusEl = document.getElementById('homeSyncStatus');
-  if (!url) {
-    if (!isAuto) alert('Paste your Google Apps Script /exec URL first.');
-    return;
-  }
-  if (db.classes.length === 0) {
-    if (!isAuto) alert('Create at least one classroom first.');
-    return;
-  }
-  if (!navigator.onLine) {
-    statusEl.textContent = 'No signal right now. Data stays saved on your phone until you return to signal.';
-    return;
-  }
-
-  statusEl.textContent = `${isAuto ? 'Auto-syncing' : 'Syncing'} ${db.classes.length} class(es) to Google Sheets...`;
-  try {
-    for (const cls of db.classes) {
-      await pushClassToSheet(cls, url);
-    }
-    statusEl.textContent = `Synced all ${db.classes.length} class(es) at ${new Date().toLocaleTimeString()}.`;
-  } catch (err) {
-    statusEl.textContent = 'Sync failed: ' + err.message;
-  }
-}
-
-function renderMainPage() {
-  if (!db.scriptUrl && DEFAULT_SCRIPT_URL) {
-    db.scriptUrl = DEFAULT_SCRIPT_URL;
-    saveDb();
-  }
-  document.getElementById('scriptUrl').value = db.scriptUrl || DEFAULT_SCRIPT_URL;
-
-  const container = document.getElementById('classListContainer');
-  if (db.classes.length === 0) {
-    container.innerHTML = '<p class="status-msg">No classrooms yet. Create your first classroom below.</p>';
-    return;
-  }
-
-  container.innerHTML = db.classes.map(c => `
-    <div class="class-item">
-      <div>
-        <div class="class-title">${c.gradeLevel || ''} - ${c.name} (${c.subject || ''})</div>
-        <div class="class-sub">${c.students.length} student(s) &bull; ${Object.keys(c.attendance || {}).length} attendance day(s)</div>
-      </div>
-      <div class="class-actions">
-        <button onclick="openClassroom('${c.id}', 'attendance')">Check Attendance</button>
-        <button class="secondary" onclick="openClassroom('${c.id}', 'grades')">Grades</button>
-        <button class="danger" onclick="deleteClassroom('${c.id}')">Delete</button>
+        <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold border border-white/15 transition cursor-pointer" title="Restore from JSON backup">
+          <i data-lucide="hard-drive-upload" class="w-4 h-4 text-brand-200"></i>
+          <span class="hidden md:inline">Restore</span>
+          <input type="file" accept=".json" class="hidden" onchange="app.importJSONBackup(event)" />
+        </label>
       </div>
     </div>
-  `).join('');
-}
+  </header>
 
-function renderApp() {
-  const mainPage = document.getElementById('mainPage');
-  const classroomPage = document.getElementById('classroomPage');
-  const cls = getActiveClass();
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
 
-  if (currentView === 'classroom' && cls) {
-    mainPage.style.display = 'none';
-    classroomPage.style.display = 'block';
-    document.getElementById('activeClassMeta').textContent = `${cls.gradeLevel} | ${cls.name} | ${cls.subject} (${cls.students.length} Students)`;
-    renderWeightsInputs();
-    renderAttendance();
-    renderGrades();
-  } else {
-    currentView = 'main';
-    mainPage.style.display = 'block';
-    classroomPage.style.display = 'none';
-    renderMainPage();
+    <!-- ==================== VIEW 1: DASHBOARD (CLASSROOM LIST) ==================== -->
+    <section id="dashboard-view" class="space-y-6 animate-fade-in">
+      <!-- Top Action Banner -->
+      <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-xl font-bold text-slate-900">My Classes (School Year 2026–2027)</h2>
+          <p class="text-sm text-slate-500 mt-1">All attendance and Term 1–3 grades are stored locally on your device for 100% offline reliability.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button onclick="app.openTermDurationsModal()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-sm font-semibold transition">
+            <i data-lucide="calendar-range" class="w-4 h-4 text-indigo-600"></i>
+            Term 1–3 Durations
+          </button>
+          <button onclick="app.syncAllClasses()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-semibold transition">
+            <i data-lucide="refresh-cw" class="w-4 h-4 text-brand-700"></i>
+            Sync All Classes Now
+          </button>
+          <button onclick="app.openCreateClassModal()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold shadow-sm transition">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            Add New Class
+          </button>
+        </div>
+      </div>
+
+      <!-- Summary Quick Stats -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4" id="dashboard-stats">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Term 1–3 Academic Calendar Overview Strip -->
+      <div id="dashboard-term-durations-bar" class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Class Cards Grid -->
+      <div id="classes-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: CLASSROOM WORKSPACE ==================== -->
+    <section id="classroom-view" class="hidden space-y-5 animate-fade-in">
+      <!-- Breadcrumb & Class Header -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="flex items-start sm:items-center gap-3">
+          <button onclick="app.showDashboard()" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition shrink-0" title="Back to Dashboard">
+            <i data-lucide="arrow-left" class="w-5 h-5"></i>
+          </button>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="active-class-grade" class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-brand-100 text-brand-800">Grade 7</span>
+              <span id="active-class-subject" class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-indigo-100 text-indigo-800">Mathematics</span>
+              <span id="active-class-sync-status" class="text-xs text-slate-400">Not synced yet</span>
+            </div>
+            <h2 id="active-class-name" class="text-xl font-extrabold text-slate-900 mt-1">Section Rizal</h2>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="app.openTermDurationsModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-bold transition">
+            <i data-lucide="calendar-range" class="w-4 h-4"></i> Term Durations
+          </button>
+          <button onclick="app.syncSingleClass()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-brand-50 hover:bg-brand-100 text-brand-800 border border-brand-200 text-xs font-bold transition">
+            <i data-lucide="cloud-upload" class="w-4 h-4"></i> Sync This Class to Sheet
+          </button>
+          <button onclick="app.deleteCurrentClass()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold transition">
+            <i data-lucide="trash-2" class="w-4 h-4"></i> Delete Class
+          </button>
+        </div>
+      </div>
+
+      <!-- Primary Workspace Tabs -->
+      <div class="bg-white rounded-2xl p-1.5 shadow-sm border border-slate-200 grid grid-cols-3 gap-1.5 max-w-xl">
+        <button id="tab-btn-attendance" onclick="app.switchWorkspaceTab('attendance')" class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-bold bg-brand-700 text-white shadow-sm transition">
+          <i data-lucide="calendar-check" class="w-4 h-4"></i>
+          <span>Attendance</span>
+        </button>
+        <button id="tab-btn-grades" onclick="app.switchWorkspaceTab('grades')" class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100 transition">
+          <i data-lucide="award" class="w-4 h-4"></i>
+          <span>Grades (T1–T3)</span>
+        </button>
+        <button id="tab-btn-roster" onclick="app.switchWorkspaceTab('roster')" class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100 transition">
+          <i data-lucide="users" class="w-4 h-4"></i>
+          <span>Roster (<span id="roster-count-badge">0</span>)</span>
+        </button>
+      </div>
+
+      <!-- ==================== SUB-TAB A: ATTENDANCE TRACKER ==================== -->
+      <div id="workspace-attendance" class="space-y-4">
+        <!-- Date Selector, History Pills & SF2 Export -->
+        <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-4">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="flex flex-wrap items-center gap-3">
+              <div>
+                <label for="attendance-date-input" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Attendance Date</label>
+                <div class="flex flex-wrap items-center gap-2">
+                  <input type="date" id="attendance-date-input" onchange="app.changeAttendanceDate(this.value)" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-800 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none" />
+                  <button onclick="app.setAttendanceToday()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 transition">Today</button>
+                  <span id="attendance-active-term-badge" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-indigo-50 text-indigo-800 border border-indigo-200">
+                    Term 1
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="flex items-center gap-1.5 bg-slate-100 px-2.5 py-1.5 rounded-xl border border-slate-200">
+                <label for="attendance-term-filter" class="text-[11px] font-bold text-slate-500">Stats & SF2:</label>
+                <select id="attendance-term-filter" onchange="app.changeAttendanceTermFilter(this.value)" class="text-xs font-extrabold text-slate-800 bg-transparent outline-none cursor-pointer">
+                  <option value="all">Full Year (All Dates)</option>
+                  <option value="term1">Term 1 Only</option>
+                  <option value="term2">Term 2 Only</option>
+                  <option value="term3">Term 3 Only</option>
+                </select>
+              </div>
+              <button onclick="app.resetAllToPresent()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold transition">
+                <i data-lucide="check-check" class="w-4 h-4"></i> Reset All to Present
+              </button>
+              <button onclick="app.exportSF2Excel()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-xs font-bold shadow-sm transition">
+                <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Export SF2 (.xlsx)
+              </button>
+            </div>
+          </div>
+
+          <!-- Recorded Dates History Strip -->
+          <div class="pt-3 border-t border-slate-100">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold text-slate-500 flex items-center gap-1.5">
+                <i data-lucide="history" class="w-3.5 h-3.5"></i> Recorded Dates History (Tap to review/edit):
+              </span>
+              <span id="recorded-days-count" class="text-xs font-bold text-brand-700">0 school days recorded</span>
+            </div>
+            <div id="attendance-history-pills" class="flex items-center gap-1.5 overflow-x-auto pb-1">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Daily Attendance Tallies -->
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3" id="attendance-tallies">
+          <!-- Populated by JS -->
+        </div>
+
+        <!-- Attendance Student List (Grouped by Sex: Male / Female) -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-100/80 border-b border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-600">
+                  <th class="py-3.5 px-4 w-12">#</th>
+                  <th class="py-3.5 px-4">Learner Name</th>
+                  <th class="py-3.5 px-4 text-center">Status for Selected Date</th>
+                  <th class="py-3.5 px-4 text-center hidden sm:table-cell">Cumulative (P / A / L / E)</th>
+                  <th class="py-3.5 px-4 text-right">Abs %</th>
+                  <th class="py-3.5 px-3 text-right w-14">Remove</th>
+                </tr>
+              </thead>
+              <tbody id="attendance-table-body" class="divide-y divide-slate-100 text-sm">
+                <!-- Populated by JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== SUB-TAB B: GRADES & DEPED TRANSMUTATION (TERM 1-3) ==================== -->
+      <div id="workspace-grades" class="hidden space-y-4">
+        <!-- Term Switcher & Export Bar -->
+        <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div class="flex flex-wrap items-center gap-1.5 bg-slate-100 p-1.5 rounded-xl">
+            <button onclick="app.switchTerm('term1')" id="term-btn-term1" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold bg-white text-brand-800 shadow-sm transition">Term 1</button>
+            <button onclick="app.switchTerm('term2')" id="term-btn-term2" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">Term 2</button>
+            <button onclick="app.switchTerm('term3')" id="term-btn-term3" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">Term 3</button>
+            <button onclick="app.switchTerm('final')" id="term-btn-final" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5">
+              <i data-lucide="trophy" class="w-3.5 h-3.5 text-amber-600"></i> Final Summary
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="add-grade-item-btn" onclick="app.openAddGradeItemModal()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-xs font-bold shadow-sm transition">
+              <i data-lucide="plus" class="w-4 h-4"></i> Add Assessment Item
+            </button>
+            <button onclick="app.exportGradesExcel()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition">
+              <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-700"></i> Export Grades (.xlsx)
+            </button>
+          </div>
+        </div>
+
+        <!-- Component Weights Configurator (Shown in Term 1, 2, 3) -->
+        <div id="weights-config-card" class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                <span>Grading Component Weights (<span id="weights-term-label">Term 1</span>)</span>
+                <span id="weights-total-badge" class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800">Total: 100%</span>
+              </h3>
+              <p class="text-xs text-slate-500">Customize weights across components (must total 100% for accurate DepEd transmutation).</p>
+            </div>
+            <button onclick="app.autoFillWeights()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold transition self-start sm:self-auto">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Auto-Fill Weights for Grade & Subject
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 pt-1" id="weights-inputs-grid">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Gradebook Score Matrix OR Final Summary Table -->
+        <div id="gradebook-container" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </div>
+
+      <!-- ==================== SUB-TAB C: STUDENT ROSTER & EXCEL IMPORTER ==================== -->
+      <div id="workspace-roster" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Manage Learners & Bulk Import</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Upload an Excel (.xlsx) or CSV roster, or add learners individually. Automatically sorted into Male and Female lists.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button onclick="app.downloadRosterTemplate()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition">
+              <i data-lucide="download" class="w-4 h-4 text-brand-700"></i> Download Excel Template
+            </button>
+            <label class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition cursor-pointer">
+              <i data-lucide="file-up" class="w-4 h-4"></i> Import .xlsx / .csv
+              <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="app.importRosterFile(event)" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Manual Add Student Form -->
+        <form onsubmit="app.handleAddStudent(event)" class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+          <div class="sm:col-span-5">
+            <label class="block text-xs font-bold text-slate-600 mb-1">Learner Full Name (Last Name, First Name M.I.)</label>
+            <input type="text" id="new-student-name" required placeholder="e.g., Dela Cruz, Juan P." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-brand-500 outline-none" />
+          </div>
+          <div class="sm:col-span-3">
+            <label class="block text-xs font-bold text-slate-600 mb-1">LRN (Optional)</label>
+            <input type="text" id="new-student-lrn" placeholder="12-digit LRN" maxlength="12" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-brand-500 outline-none" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold text-slate-600 mb-1">Sex</label>
+            <select id="new-student-sex" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-brand-500 outline-none">
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2">
+            <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-sm font-bold shadow-sm transition flex items-center justify-center gap-1.5">
+              <i data-lucide="user-plus" class="w-4 h-4"></i> Add
+            </button>
+          </div>
+        </form>
+
+        <!-- Roster List Table -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-100/80 border-b border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-600">
+                  <th class="py-3.5 px-4 w-12">#</th>
+                  <th class="py-3.5 px-4">Learner Name</th>
+                  <th class="py-3.5 px-4">LRN</th>
+                  <th class="py-3.5 px-4">Sex</th>
+                  <th class="py-3.5 px-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="roster-table-body" class="divide-y divide-slate-100 text-sm">
+                <!-- Populated by JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== MODAL: CREATE NEW CLASSROOM ==================== -->
+  <div id="create-class-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 animate-fade-in border border-slate-200">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h3 class="text-lg font-extrabold text-slate-900">Create New Class</h3>
+        <button onclick="app.closeModal('create-class-modal')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form onsubmit="app.handleCreateClass(event)" class="space-y-4 mt-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Grade Level</label>
+          <select id="class-grade-select" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-brand-500 outline-none">
+            <option value="Grade 1">Grade 1</option>
+            <option value="Grade 2">Grade 2</option>
+            <option value="Grade 3">Grade 3</option>
+            <option value="Grade 4">Grade 4</option>
+            <option value="Grade 5">Grade 5</option>
+            <option value="Grade 6">Grade 6</option>
+            <option value="Grade 7" selected>Grade 7</option>
+            <option value="Grade 8">Grade 8</option>
+            <option value="Grade 9">Grade 9</option>
+            <option value="Grade 10">Grade 10</option>
+            <option value="Grade 11 (SHS)">Grade 11 (SHS)</option>
+            <option value="Grade 12 (SHS)">Grade 12 (SHS)</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Subject</label>
+          <select id="class-subject-select" onchange="app.toggleCustomSubjectInput(this.value)" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-brand-500 outline-none">
+            <option value="English">English</option>
+            <option value="Filipino">Filipino</option>
+            <option value="Mathematics">Mathematics</option>
+            <option value="Science">Science</option>
+            <option value="Araling Panlipunan">Araling Panlipunan</option>
+            <option value="MAPEH">MAPEH</option>
+            <option value="TLE / EPP">TLE / EPP</option>
+            <option value="Edukasyon sa Pagpapakatao (EsP) / GMRC">Edukasyon sa Pagpapakatao (EsP) / GMRC</option>
+            <option value="Other">Other (Custom Subject)</option>
+          </select>
+        </div>
+
+        <div id="custom-subject-wrapper" class="hidden">
+          <label class="block text-xs font-bold text-slate-700 mb-1">Custom Subject Name</label>
+          <input type="text" id="class-custom-subject" placeholder="e.g., General Chemistry 1 / Oral Communication" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-brand-500 outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Section / Class Name</label>
+          <input type="text" id="class-section-input" required placeholder="e.g., Section Rizal / St. Lorenzo" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-brand-500 outline-none" />
+        </div>
+
+        <div class="flex items-center gap-2 pt-1">
+          <input type="checkbox" id="seed-sample-students" class="w-4 h-4 rounded text-brand-600 focus:ring-brand-500" />
+          <label for="seed-sample-students" class="text-xs text-slate-600">Populate with 6 sample learners to test immediately</label>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+          <button type="button" onclick="app.closeModal('create-class-modal')" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition">Cancel</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-brand-700 hover:bg-brand-800 shadow-sm transition">Create Class</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ADD / EDIT GRADE ITEM ==================== -->
+  <div id="grade-item-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 animate-fade-in border border-slate-200">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h3 id="grade-item-modal-title" class="text-lg font-extrabold text-slate-900">Add Assessment Item</h3>
+        <button onclick="app.closeModal('grade-item-modal')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form onsubmit="app.handleSaveGradeItem(event)" class="space-y-4 mt-4">
+        <input type="hidden" id="edit-grade-item-id" value="" />
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Component Category</label>
+          <select id="grade-item-category" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-brand-500 outline-none">
+            <option value="Written Works">Written Works</option>
+            <option value="Oral">Oral</option>
+            <option value="Performance Task">Performance Task</option>
+            <option value="Summative 1">Summative 1</option>
+            <option value="Summative 2">Summative 2</option>
+            <option value="Exam">Exam</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Assessment Title</label>
+          <input type="text" id="grade-item-title" required placeholder="e.g., Quiz #1, Group Presentation, Midterm Exam" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-brand-500 outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Highest Possible Score (HPS)</label>
+          <input type="number" id="grade-item-hps" required min="1" max="1000" step="0.5" value="20" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-brand-500 outline-none" />
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+          <button type="button" onclick="app.closeModal('grade-item-modal')" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition">Cancel</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-brand-700 hover:bg-brand-800 shadow-sm transition">Save Assessment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: TERM 1, TERM 2 & TERM 3 DURATIONS ==================== -->
+  <div id="term-durations-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 animate-fade-in border border-slate-200 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <div class="flex items-center gap-2.5">
+          <div class="p-2 rounded-xl bg-indigo-100 text-indigo-700">
+            <i data-lucide="calendar-range" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-lg font-extrabold text-slate-900">Term 1, Term 2 & Term 3 Durations</h3>
+            <p class="text-xs text-slate-500">Define start and end dates for each academic term</p>
+          </div>
+        </div>
+        <button onclick="app.closeModal('term-durations-modal')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form onsubmit="app.handleSaveTermDurations(event)" class="space-y-4 mt-4">
+        <!-- Term 1 -->
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-brand-800">Term 1 Duration</span>
+            <span class="text-[11px] font-semibold text-slate-400">First Grading Term</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Start Date</label>
+              <input type="date" id="duration-term1-start" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold bg-white focus:ring-2 focus:ring-brand-500 outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">End Date</label>
+              <input type="date" id="duration-term1-end" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold bg-white focus:ring-2 focus:ring-brand-500 outline-none" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Term 2 -->
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-800">Term 2 Duration</span>
+            <span class="text-[11px] font-semibold text-slate-400">Second Grading Term</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Start Date</label>
+              <input type="date" id="duration-term2-start" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold bg-white focus:ring-2 focus:ring-brand-500 outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">End Date</label>
+              <input type="date" id="duration-term2-end" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold bg-white focus:ring-2 focus:ring-brand-500 outline-none" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Term 3 -->
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-amber-800">Term 3 Duration</span>
+            <span class="text-[11px] font-semibold text-slate-400">Third Grading Term</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Start Date</label>
+              <input type="date" id="duration-term3-start" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold bg-white focus:ring-2 focus:ring-brand-500 outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">End Date</label>
+              <input type="date" id="duration-term3-end" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold bg-white focus:ring-2 focus:ring-brand-500 outline-none" />
+            </div>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+          <button type="button" onclick="app.closeModal('term-durations-modal')" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition">Cancel</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-brand-700 hover:bg-brand-800 shadow-sm transition">Save Term Durations</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: GOOGLE SHEETS SYNC CONFIGURATION ==================== -->
+  <div id="sync-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-2xl w-full p-6 animate-fade-in border border-slate-200 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <div class="flex items-center gap-2.5">
+          <div class="p-2 rounded-xl bg-emerald-100 text-emerald-700">
+            <i data-lucide="sheet" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-lg font-extrabold text-slate-900">Google Sheets Cloud Sync</h3>
+            <p class="text-xs text-slate-500">Conflict-safe sync with timestamp & unique ID tracking</p>
+          </div>
+        </div>
+        <button onclick="app.closeModal('sync-modal')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="space-y-4 mt-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Google Apps Script Web App URL</label>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input type="url" id="sheets-webhook-url" placeholder="https://script.google.com/macros/s/AKfycb.../exec" class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-brand-500 outline-none" />
+            <button onclick="app.saveWebhookUrl()" class="px-4 py-2.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-sm font-bold transition shrink-0">Save URL</button>
+          </div>
+          <p class="text-xs text-slate-500 mt-1.5" id="last-global-sync-label">Last global sync: Never</p>
+        </div>
+
+        <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-700">Google Apps Script Endpoint Template (Copy & Paste into Extensions &gt; Apps Script)</span>
+            <button onclick="app.copyAppsScriptCode()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-xs font-semibold text-slate-700 transition">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy Script
+            </button>
+          </div>
+          <pre id="apps-script-snippet" class="text-[11px] bg-slate-900 text-emerald-300 p-3 rounded-xl overflow-x-auto leading-relaxed">function doPost(e) {
+  try {
+    var payload = JSON.parse(e.postData.contents);
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheet = ss.getSheetByName("SyncLog") || ss.insertSheet("SyncLog");
+    if (sheet.getLastRow() === 0) {
+      sheet.appendRow(["Timestamp", "SyncID", "ClassID", "ClassName", "Grade", "Subject", "StudentsCount", "PayloadJSON"]);
+    }
+    sheet.appendRow([
+      payload.syncedAt,
+      payload.syncId,
+      payload.classData.id,
+      payload.classData.name,
+      payload.classData.gradeLevel,
+      payload.classData.subject,
+      payload.classData.students.length,
+      JSON.stringify(payload.classData)
+    ]);
+    return ContentService.createTextOutput(JSON.stringify({ status: "success", syncId: payload.syncId }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ status: "error", message: err.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
   }
-}
+}</pre>
+        </div>
 
-window.addEventListener('online', () => {
-  updateNetworkBanner();
-  scheduleAutoSync();
-});
-window.addEventListener('offline', updateNetworkBanner);
-document.getElementById('attDate').value = new Date().toISOString().slice(0, 10);
-updateNetworkBanner();
-renderApp();
-</script>
+        <div class="flex flex-wrap justify-between items-center gap-2 pt-2">
+          <button onclick="app.syncAllClasses()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i> Sync All Classes Now
+          </button>
+          <button onclick="app.closeModal('sync-modal')" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== APPLICATION LOGIC ==================== -->
+  <script>
+    /**
+     * ============================================================================
+     * 1. PWA MANIFEST & OFFLINE SERVICE WORKER REGISTRATION
+     * ============================================================================
+     */
+    (function setupPWA() {
+      try {
+        // Dynamically generate a valid Web App Manifest via Blob URL
+        const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="110" fill="#0f766e"/><path d="M144 128h176a32 32 0 0 1 32 32v224a16 16 0 0 1-16 16H144a32 32 0 0 1-32-32V160a32 32 0 0 1 32-32zm48 80v24h112v-24H192zm0 64v24h112v-24H192zm0 64v24h72v-24h-72z" fill="#ffffff"/></svg>`;
+        const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgIcon);
+
+        const manifest = {
+          name: 'Classroom Attendance & Gradebook (DepEd Term 1–3)',
+          short_name: 'DepEd Gradebook',
+          description: 'Offline-first classroom attendance tracker, SF2 generator, and Term 1–3 DepEd transmutation gradebook.',
+          start_url: location.href,
+          display: 'standalone',
+          background_color: '#f8fafc',
+          theme_color: '#0f766e',
+          icons: [
+            { src: iconUrl, sizes: '192x192', type: 'image/svg+xml' },
+            { src: iconUrl, sizes: '512x512', type: 'image/svg+xml' }
+          ]
+        };
+
+        const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+        const manifestLink = document.createElement('link');
+        manifestLink.rel = 'manifest';
+        manifestLink.href = URL.createObjectURL(manifestBlob);
+        document.head.appendChild(manifestLink);
+
+        // Register inline Service Worker for offline caching
+        if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+          const swCode = `
+            const CACHE_NAME = 'deped-gradebook-term-v1';
+            const ASSETS = [
+              self.location.href,
+              'https://cdn.tailwindcss.com',
+              'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js',
+              'https://unpkg.com/lucide@latest'
+            ];
+            self.addEventListener('install', (event) => {
+              self.skipWaiting();
+              event.waitUntil(
+                caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS).catch(() => {}))
+              );
+            });
+            self.addEventListener('activate', (event) => {
+              event.waitUntil(self.clients.claim());
+            });
+            self.addEventListener('fetch', (event) => {
+              if (event.request.method !== 'GET') return;
+              event.respondWith(
+                caches.match(event.request).then((cached) => {
+                  const networkFetch = fetch(event.request).then((response) => {
+                    if (response && response.status === 200) {
+                      const clone = response.clone();
+                      caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+                    }
+                    return response;
+                  }).catch(() => cached);
+                  return cached || networkFetch;
+                })
+              );
+            });
+          `;
+          const swBlob = new Blob([swCode], { type: 'application/javascript' });
+          const swUrl = URL.createObjectURL(swBlob);
+          navigator.serviceWorker.register(swUrl).catch(() => {
+            // Silently ignore if hosted in restricted iframe sandbox
+          });
+        }
+      } catch (e) {
+        console.warn('PWA initialization skipped:', e);
+      }
+    })();
+
+    /**
+     * ============================================================================
+     * 2. INDEXEDDB ASYNC STORAGE WRAPPER (WITH LOCALSTORAGE FALLBACK)
+     * ============================================================================
+     */
+    class OfflineStorage {
+      constructor(dbName = 'DepEdAttendanceGradebookDB', storeName = 'appState') {
+        this.dbName = dbName;
+        this.storeName = storeName;
+        this.db = null;
+        this.useFallback = false;
+      }
+
+      async init() {
+        return new Promise((resolve) => {
+          if (!window.indexedDB) {
+            this.useFallback = true;
+            resolve('localStorage');
+            return;
+          }
+          try {
+            const request = indexedDB.open(this.dbName, 1);
+            request.onupgradeneeded = (event) => {
+              const db = event.target.result;
+              if (!db.objectStoreNames.contains(this.storeName)) {
+                db.createObjectStore(this.storeName);
+              }
+            };
+            request.onsuccess = (event) => {
+              this.db = event.target.result;
+              resolve('IndexedDB');
+            };
+            request.onerror = () => {
+              this.useFallback = true;
+              resolve('localStorage');
+            };
+          } catch (err) {
+            this.useFallback = true;
+            resolve('localStorage');
+          }
+        });
+      }
+
+      async get(key) {
+        if (this.useFallback || !this.db) {
+          try {
+            const raw = localStorage.getItem(this.dbName + '_' + key);
+            return raw ? JSON.parse(raw) : null;
+          } catch {
+            return null;
+          }
+        }
+        return new Promise((resolve) => {
+          try {
+            const tx = this.db.transaction(this.storeName, 'readonly');
+            const store = tx.objectStore(this.storeName);
+            const req = store.get(key);
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => resolve(null);
+          } catch {
+            resolve(null);
+          }
+        });
+      }
+
+      async set(key, value) {
+        // Also mirror lightweight backup in localStorage if within size limits
+        try {
+          localStorage.setItem(this.dbName + '_' + key, JSON.stringify(value));
+        } catch (e) {
+          // Ignore quota exceeded in mirror
+        }
+
+        if (this.useFallback || !this.db) return true;
+
+        return new Promise((resolve) => {
+          try {
+            const tx = this.db.transaction(this.storeName, 'readwrite');
+            const store = tx.objectStore(this.storeName);
+            const req = store.put(value, key);
+            req.onsuccess = () => resolve(true);
+            req.onerror = () => resolve(false);
+          } catch {
+            resolve(false);
+          }
+        });
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 3. DEPED ORDER NO. 8, S. 2015 EXACT TRANSMUTATION ENGINE
+     * ============================================================================
+     */
+    const DEPED_TRANSMUTATION_TABLE = [
+      { min: 100.00, max: 100.00, grade: 100 },
+      { min: 98.40,  max: 99.99,  grade: 99 },
+      { min: 96.80,  max: 98.39,  grade: 98 },
+      { min: 95.20,  max: 96.79,  grade: 97 },
+      { min: 93.60,  max: 95.19,  grade: 96 },
+      { min: 92.00,  max: 93.59,  grade: 95 },
+      { min: 90.40,  max: 91.99,  grade: 94 },
+      { min: 88.80,  max: 90.39,  grade: 93 },
+      { min: 87.20,  max: 88.79,  grade: 92 },
+      { min: 85.60,  max: 87.19,  grade: 91 },
+      { min: 84.00,  max: 85.59,  grade: 90 },
+      { min: 82.40,  max: 83.99,  grade: 89 },
+      { min: 80.80,  max: 82.39,  grade: 88 },
+      { min: 79.20,  max: 80.79,  grade: 87 },
+      { min: 77.60,  max: 79.19,  grade: 86 },
+      { min: 76.00,  max: 77.59,  grade: 85 },
+      { min: 74.40,  max: 75.99,  grade: 84 },
+      { min: 72.80,  max: 74.39,  grade: 83 },
+      { min: 71.20,  max: 72.79,  grade: 82 },
+      { min: 69.60,  max: 71.19,  grade: 81 },
+      { min: 68.00,  max: 69.59,  grade: 80 },
+      { min: 66.40,  max: 67.99,  grade: 79 },
+      { min: 64.80,  max: 66.39,  grade: 78 },
+      { min: 63.20,  max: 64.79,  grade: 77 },
+      { min: 61.60,  max: 63.19,  grade: 76 },
+      { min: 60.00,  max: 61.59,  grade: 75 },
+      { min: 56.00,  max: 59.99,  grade: 74 },
+      { min: 52.00,  max: 55.99,  grade: 73 },
+      { min: 48.00,  max: 51.99,  grade: 72 },
+      { min: 44.00,  max: 47.99,  grade: 71 },
+      { min: 40.00,  max: 43.99,  grade: 70 },
+      { min: 36.00,  max: 39.99,  grade: 69 },
+      { min: 32.00,  max: 35.99,  grade: 68 },
+      { min: 28.00,  max: 31.99,  grade: 67 },
+      { min: 24.00,  max: 27.99,  grade: 66 },
+      { min: 20.00,  max: 23.99,  grade: 65 },
+      { min: 16.00,  max: 19.99,  grade: 64 },
+      { min: 12.00,  max: 15.99,  grade: 63 },
+      { min: 8.00,   max: 11.99,  grade: 62 },
+      { min: 4.00,   max: 7.99,   grade: 61 },
+      { min: 0.00,   max: 3.99,   grade: 60 }
+    ];
+
+    function transmuteDepEdGrade(initialGrade) {
+      if (initialGrade === null || initialGrade === undefined || isNaN(initialGrade)) return null;
+      const rounded = Math.min(100, Math.max(0, Number(initialGrade.toFixed(2))));
+      for (const row of DEPED_TRANSMUTATION_TABLE) {
+        if (rounded >= row.min && rounded <= row.max) {
+          return row.grade;
+        }
+      }
+      return 60;
+    }
+
+    function getDepEdDescriptor(finalGrade) {
+      if (finalGrade === null || finalGrade === undefined || isNaN(finalGrade)) {
+        return { remarks: '—', descriptor: 'Incomplete', badgeClass: 'bg-slate-100 text-slate-500' };
+      }
+      if (finalGrade >= 90) {
+        return { remarks: 'PASSED', descriptor: 'Outstanding', badgeClass: 'bg-emerald-100 text-emerald-800' };
+      }
+      if (finalGrade >= 85) {
+        return { remarks: 'PASSED', descriptor: 'Very Satisfactory', badgeClass: 'bg-teal-100 text-teal-800' };
+      }
+      if (finalGrade >= 80) {
+        return { remarks: 'PASSED', descriptor: 'Satisfactory', badgeClass: 'bg-sky-100 text-sky-800' };
+      }
+      if (finalGrade >= 75) {
+        return { remarks: 'PASSED', descriptor: 'Fairly Satisfactory', badgeClass: 'bg-amber-100 text-amber-800' };
+      }
+      return { remarks: 'FAILED', descriptor: 'Did Not Meet Expectations', badgeClass: 'bg-rose-100 text-rose-800' };
+    }
+
+    /**
+     * ============================================================================
+     * 4. MAIN APPLICATION CONTROLLER
+     * ============================================================================
+     */
+    const GRADE_COMPONENTS = [
+      'Written Works',
+      'Oral',
+      'Performance Task',
+      'Summative 1',
+      'Summative 2',
+      'Exam'
+    ];
+
+    const app = {
+      storage: new OfflineStorage('AttGradDB', 'appState'),
+      state: {
+        classes: [],
+        webhookUrl: '',
+        lastGlobalSync: null,
+        termDurations: {
+          term1: { start: '2026-08-03', end: '2026-10-30' },
+          term2: { start: '2026-11-02', end: '2027-02-12' },
+          term3: { start: '2027-02-15', end: '2027-05-21' }
+        }
+      },
+      ui: {
+        activeClassId: null,
+        workspaceTab: 'attendance', // 'attendance' | 'grades' | 'roster'
+        selectedDate: new Date().toISOString().split('T')[0],
+        attendanceTermFilter: 'all', // 'all' | 'term1' | 'term2' | 'term3'
+        activeTerm: 'term1', // 'term1' | 'term2' | 'term3' | 'final'
+        deferredInstallPrompt: null
+      },
+
+      getDefaultTermDurations() {
+        return {
+          term1: { start: '2026-08-03', end: '2026-10-30' },
+          term2: { start: '2026-11-02', end: '2027-02-12' },
+          term3: { start: '2027-02-15', end: '2027-05-21' }
+        };
+      },
+
+      async init() {
+        const engine = await this.storage.init();
+        const badge = document.getElementById('storage-badge');
+        if (badge) badge.textContent = `${engine} Active`;
+
+        const savedState = await this.storage.get('gradebook_data_v1');
+        if (savedState && Array.isArray(savedState.classes)) {
+          this.state = {
+            classes: savedState.classes,
+            webhookUrl: savedState.webhookUrl || '',
+            lastGlobalSync: savedState.lastGlobalSync || null,
+            termDurations: savedState.termDurations || this.getDefaultTermDurations()
+          };
+        } else {
+          // Seed 1 default starter class so the teacher sees how Term 1-3 & SF2 work right away
+          this.state.classes = [this.createStarterClass()];
+          await this.saveState();
+        }
+
+        // Network status listeners
+        window.addEventListener('online', () => this.updateNetworkBadge());
+        window.addEventListener('offline', () => this.updateNetworkBadge());
+        this.updateNetworkBadge();
+
+        // PWA Install prompt capture
+        window.addEventListener('beforeinstallprompt', (e) => {
+          e.preventDefault();
+          this.ui.deferredInstallPrompt = e;
+          const btn = document.getElementById('install-pwa-btn');
+          if (btn) {
+            btn.classList.remove('hidden');
+            btn.classList.add('inline-flex');
+          }
+        });
+
+        this.renderDashboard();
+        lucide.createIcons();
+      },
+
+      createStarterClass() {
+        const today = this.getTodayISO();
+        const s1 = this.uid(), s2 = this.uid(), s3 = this.uid(), s4 = this.uid();
+        const item1 = this.uid(), item2 = this.uid(), item3 = this.uid();
+
+        return {
+          id: this.uid(),
+          gradeLevel: 'Grade 7',
+          subject: 'Mathematics',
+          name: 'Section Rizal (Demo)',
+          createdAt: new Date().toISOString(),
+          lastSyncedAt: null,
+          students: [
+            { id: s1, name: 'Bautista, Miguel A.', lrn: '109283746501', sex: 'Male' },
+            { id: s2, name: 'Reyes, Carlos D.', lrn: '109283746502', sex: 'Male' },
+            { id: s3, name: 'Dela Cruz, Maria Clara S.', lrn: '109283746503', sex: 'Female' },
+            { id: s4, name: 'Santos, Angela Rose M.', lrn: '109283746504', sex: 'Female' }
+          ],
+          attendance: {
+            [today]: {
+              [s1]: 'P',
+              [s2]: 'L',
+              [s3]: 'P',
+              [s4]: 'P'
+            }
+          },
+          terms: {
+            term1: this.createDefaultTermData('Grade 7', 'Mathematics', [
+              { id: item1, category: 'Written Works', title: 'Quiz 1: Sets & Integers', hps: 20 },
+              { id: item2, category: 'Performance Task', title: 'Real-Life Number Line Project', hps: 50 },
+              { id: item3, category: 'Exam', title: 'Term 1 Periodical Exam', hps: 40 }
+            ], {
+              [item1]: { [s1]: 18, [s2]: 14, [s3]: 20, [s4]: 17 },
+              [item2]: { [s1]: 45, [s2]: 38, [s3]: 48, [s4]: 44 },
+              [item3]: { [s1]: 34, [s2]: 27, [s3]: 38, [s4]: 33 }
+            }),
+            term2: this.createDefaultTermData('Grade 7', 'Mathematics'),
+            term3: this.createDefaultTermData('Grade 7', 'Mathematics')
+          }
+        };
+      },
+
+      createDefaultTermData(gradeLevel, subject, items = [], scores = {}) {
+        return {
+          weights: this.getRecommendedWeights(gradeLevel, subject),
+          items,
+          scores
+        };
+      },
+
+      getRecommendedWeights(gradeLevel, subject) {
+        // DepEd-aligned default distributions across the 6 customizable components (summing to 100%)
+        const isSHS = gradeLevel.includes('SHS') || gradeLevel.includes('11') || gradeLevel.includes('12');
+        if (subject === 'Science' || subject === 'Mathematics') {
+          return isSHS
+            ? { 'Written Works': 15, 'Oral': 5, 'Performance Task': 40, 'Summative 1': 10, 'Summative 2': 10, 'Exam': 20 }
+            : { 'Written Works': 20, 'Oral': 5, 'Performance Task': 35, 'Summative 1': 10, 'Summative 2': 10, 'Exam': 20 };
+        }
+        if (subject === 'MAPEH' || subject === 'TLE / EPP') {
+          return { 'Written Works': 10, 'Oral': 5, 'Performance Task': 55, 'Summative 1': 5, 'Summative 2': 5, 'Exam': 20 };
+        }
+        // Languages, AP, EsP, General
+        return { 'Written Works': 15, 'Oral': 10, 'Performance Task': 40, 'Summative 1': 10, 'Summative 2': 5, 'Exam': 20 };
+      },
+
+      async saveState() {
+        await this.storage.set('gradebook_data_v1', this.state);
+      },
+
+      uid() {
+        return 'id_' + Math.random().toString(36).substring(2, 9) + '_' + Date.now().toString(36);
+      },
+
+      getTodayISO() {
+        const now = new Date();
+        const offset = now.getTimezoneOffset() * 60000;
+        return new Date(now.getTime() - offset).toISOString().split('T')[0];
+      },
+
+      updateNetworkBadge() {
+        const badge = document.getElementById('network-badge');
+        if (!badge) return;
+        if (navigator.onLine) {
+          badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span> Online`;
+        } else {
+          badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span> Offline Mode`;
+        }
+      },
+
+      triggerInstallPWA() {
+        if (!this.ui.deferredInstallPrompt) return;
+        this.ui.deferredInstallPrompt.prompt();
+        this.ui.deferredInstallPrompt.userChoice.then(() => {
+          this.ui.deferredInstallPrompt = null;
+          document.getElementById('install-pwa-btn')?.classList.add('hidden');
+        });
+      },
+
+      showToast(message, type = 'success') {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+
+        const colors = {
+          success: 'bg-emerald-900 text-white border-emerald-700',
+          error: 'bg-rose-900 text-white border-rose-700',
+          info: 'bg-slate-900 text-white border-slate-700',
+          warning: 'bg-amber-900 text-white border-amber-700'
+        };
+        const icons = {
+          success: 'check-circle-2',
+          error: 'alert-circle',
+          info: 'info',
+          warning: 'alert-triangle'
+        };
+
+        const toast = document.createElement('div');
+        toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium animate-fade-in ${colors[type] || colors.info}`;
+        toast.innerHTML = `
+          <i data-lucide="${icons[type] || 'info'}" class="w-5 h-5 shrink-0"></i>
+          <span class="flex-1">${this.escapeHTML(message)}</span>
+        `;
+        container.appendChild(toast);
+        lucide.createIcons({ nodes: [toast] });
+
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transition = 'opacity 0.25s ease';
+          setTimeout(() => toast.remove(), 260);
+        }, 3400);
+      },
+
+      confirmAction(title, message, onConfirm) {
+        const modal = document.getElementById('confirm-modal');
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-message').textContent = message;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+
+        const cleanup = () => {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+        };
+
+        document.getElementById('confirm-cancel-btn').onclick = cleanup;
+        document.getElementById('confirm-ok-btn').onclick = () => {
+          cleanup();
+          onConfirm();
+        };
+      },
+
+      openModal(id) {
+        const el = document.getElementById(id);
+        if (el) {
+          el.classList.remove('hidden');
+          el.classList.add('flex');
+        }
+      },
+
+      closeModal(id) {
+        const el = document.getElementById(id);
+        if (el) {
+          el.classList.add('hidden');
+          el.classList.remove('flex');
+        }
+      },
+
+      escapeHTML(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      },
+
+      getSortedStudents(cls) {
+        if (!cls || !cls.students) return [];
+        const males = cls.students
+          .filter((s) => s.sex === 'Male')
+          .sort((a, b) => a.name.localeCompare(b.name));
+        const females = cls.students
+          .filter((s) => s.sex !== 'Male')
+          .sort((a, b) => a.name.localeCompare(b.name));
+        return [...males, ...females];
+      },
+
+      getActiveClass() {
+        return this.state.classes.find((c) => c.id === this.ui.activeClassId) || null;
+      },
+
+      formatShortRange(termKey) {
+        const dur = this.state.termDurations?.[termKey];
+        if (!dur || (!dur.start && !dur.end)) return '';
+        const fmt = (iso) => {
+          if (!iso) return '?';
+          const d = new Date(iso + 'T00:00:00');
+          return isNaN(d.getTime()) ? iso : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        };
+        return `${fmt(dur.start)} – ${fmt(dur.end)}`;
+      },
+
+      detectTermForDate(dateISO) {
+        const durs = this.state.termDurations || {};
+        for (const key of ['term1', 'term2', 'term3']) {
+          const range = durs[key];
+          if (range && range.start && range.end) {
+            if (dateISO >= range.start && dateISO <= range.end) {
+              return key;
+            }
+          }
+        }
+        return null;
+      },
+
+      isDateInTermFilter(dateISO, filterKey) {
+        if (!filterKey || filterKey === 'all') return true;
+        const range = this.state.termDurations?.[filterKey];
+        if (!range || !range.start || !range.end) return true;
+        return dateISO >= range.start && dateISO <= range.end;
+      },
+
+      openTermDurationsModal() {
+        const durs = this.state.termDurations || this.getDefaultTermDurations();
+        document.getElementById('duration-term1-start').value = durs.term1?.start || '';
+        document.getElementById('duration-term1-end').value = durs.term1?.end || '';
+        document.getElementById('duration-term2-start').value = durs.term2?.start || '';
+        document.getElementById('duration-term2-end').value = durs.term2?.end || '';
+        document.getElementById('duration-term3-start').value = durs.term3?.start || '';
+        document.getElementById('duration-term3-end').value = durs.term3?.end || '';
+        this.openModal('term-durations-modal');
+        lucide.createIcons();
+      },
+
+      async handleSaveTermDurations(e) {
+        e.preventDefault();
+        const t1s = document.getElementById('duration-term1-start').value;
+        const t1e = document.getElementById('duration-term1-end').value;
+        const t2s = document.getElementById('duration-term2-start').value;
+        const t2e = document.getElementById('duration-term2-end').value;
+        const t3s = document.getElementById('duration-term3-start').value;
+        const t3e = document.getElementById('duration-term3-end').value;
+
+        if ((t1s && t1e && t1s > t1e) || (t2s && t2e && t2s > t2e) || (t3s && t3e && t3s > t3e)) {
+          this.showToast('Start date cannot be later than End date.', 'error');
+          return;
+        }
+
+        this.state.termDurations = {
+          term1: { start: t1s, end: t1e },
+          term2: { start: t2s, end: t2e },
+          term3: { start: t3s, end: t3e }
+        };
+
+        await this.saveState();
+        this.closeModal('term-durations-modal');
+        this.renderDashboard();
+        if (this.ui.activeClassId) {
+          this.updateTermTabLabels();
+          if (this.ui.workspaceTab === 'attendance') this.renderAttendanceView();
+          if (this.ui.workspaceTab === 'grades') this.renderGradesView();
+        }
+        this.showToast('Saved Term 1, Term 2, and Term 3 durations!');
+      },
+
+      updateTermTabLabels() {
+        const labels = { term1: 'Term 1', term2: 'Term 2', term3: 'Term 3' };
+        ['term1', 'term2', 'term3'].forEach((k) => {
+          const btn = document.getElementById(`term-btn-${k}`);
+          if (!btn) return;
+          const range = this.formatShortRange(k);
+          btn.innerHTML = range
+            ? `<span>${labels[k]}</span> <span class="text-[11px] font-medium opacity-75">(${range})</span>`
+            : `<span>${labels[k]}</span>`;
+        });
+      },
+
+      /**
+       * ==========================================================================
+       * DASHBOARD VIEW RENDERING & CLASS CREATION
+       * ==========================================================================
+       */
+      showDashboard() {
+        this.ui.activeClassId = null;
+        document.getElementById('classroom-view').classList.add('hidden');
+        document.getElementById('dashboard-view').classList.remove('hidden');
+        this.renderDashboard();
+      },
+
+      renderDashboard() {
+        const totalClasses = this.state.classes.length;
+        const totalLearners = this.state.classes.reduce((sum, c) => sum + c.students.length, 0);
+        const totalRecordedDays = this.state.classes.reduce((sum, c) => sum + Object.keys(c.attendance || {}).length, 0);
+        const syncedClasses = this.state.classes.filter((c) => !!c.lastSyncedAt).length;
+
+        document.getElementById('dashboard-stats').innerHTML = `
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Active Classes</div>
+            <div class="text-2xl font-extrabold text-slate-900 mt-1">${totalClasses}</div>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Total Learners</div>
+            <div class="text-2xl font-extrabold text-brand-700 mt-1">${totalLearners}</div>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Attendance Logs</div>
+            <div class="text-2xl font-extrabold text-indigo-700 mt-1">${totalRecordedDays} <span class="text-xs font-semibold text-slate-400">days</span></div>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Cloud Synced</div>
+            <div class="text-2xl font-extrabold text-emerald-700 mt-1">${syncedClasses} <span class="text-xs font-semibold text-slate-400">/ ${totalClasses}</span></div>
+          </div>
+        `;
+
+        // Render Term Durations Overview Bar
+        const t1Range = this.formatShortRange('term1') || 'Not set';
+        const t2Range = this.formatShortRange('term2') || 'Not set';
+        const t3Range = this.formatShortRange('term3') || 'Not set';
+        const durationsBar = document.getElementById('dashboard-term-durations-bar');
+        if (durationsBar) {
+          durationsBar.innerHTML = `
+            <div class="flex flex-wrap items-center gap-2 sm:gap-4 text-xs">
+              <span class="font-extrabold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                <i data-lucide="calendar-range" class="w-4 h-4 text-brand-700"></i> Academic Terms:
+              </span>
+              <span class="px-2.5 py-1 rounded-lg bg-brand-50 text-brand-900 border border-brand-200 font-semibold">
+                <strong>Term 1:</strong> ${t1Range}
+              </span>
+              <span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-900 border border-indigo-200 font-semibold">
+                <strong>Term 2:</strong> ${t2Range}
+              </span>
+              <span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-900 border border-amber-200 font-semibold">
+                <strong>Term 3:</strong> ${t3Range}
+              </span>
+            </div>
+            <button onclick="app.openTermDurationsModal()" class="text-xs font-bold text-brand-700 hover:text-brand-900 underline underline-offset-2 self-start sm:self-auto">
+              Edit Term Dates
+            </button>
+          `;
+        }
+
+        const grid = document.getElementById('classes-grid');
+        if (totalClasses === 0) {
+          grid.innerHTML = `
+            <div class="col-span-full bg-white rounded-2xl p-10 text-center border border-dashed border-slate-300">
+              <div class="w-12 h-12 rounded-2xl bg-brand-50 text-brand-700 flex items-center justify-center mx-auto mb-3">
+                <i data-lucide="folder-plus" class="w-6 h-6"></i>
+              </div>
+              <h3 class="text-base font-bold text-slate-900">No Classes Yet</h3>
+              <p class="text-sm text-slate-500 mt-1 max-w-md mx-auto">Create your first class section to start tracking daily attendance and Term 1–3 DepEd grades.</p>
+              <button onclick="app.openCreateClassModal()" class="mt-4 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-sm font-bold shadow-sm transition">
+                <i data-lucide="plus" class="w-4 h-4"></i> Add New Class
+              </button>
+            </div>
+          `;
+          lucide.createIcons();
+          return;
+        }
+
+        grid.innerHTML = this.state.classes.map((cls) => {
+          const maleCount = cls.students.filter((s) => s.sex === 'Male').length;
+          const femaleCount = cls.students.filter((s) => s.sex !== 'Male').length;
+          const daysCount = Object.keys(cls.attendance || {}).length;
+          const syncText = cls.lastSyncedAt
+            ? `Synced ${new Date(cls.lastSyncedAt).toLocaleDateString()}`
+            : 'Local only';
+
+          return `
+            <div onclick="app.openClassroom('${cls.id}')" class="group bg-white rounded-2xl p-5 shadow-sm hover:shadow-md border border-slate-200 hover:border-brand-400 transition cursor-pointer flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-brand-50 text-brand-800 border border-brand-200">${this.escapeHTML(cls.gradeLevel)}</span>
+                  <div class="flex items-center gap-2">
+                    <span class="text-xs font-medium text-slate-400 flex items-center gap-1">
+                      <i data-lucide="cloud" class="w-3.5 h-3.5"></i> ${syncText}
+                    </span>
+                    <button onclick="event.stopPropagation(); app.deleteClassById('${cls.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Delete Class">
+                      <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                  </div>
+                </div>
+                <h3 class="text-lg font-extrabold text-slate-900 mt-3 group-hover:text-brand-700 transition">${this.escapeHTML(cls.name)}</h3>
+                <p class="text-sm font-semibold text-indigo-700 mt-0.5">${this.escapeHTML(cls.subject)}</p>
+              </div>
+
+              <div class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-600">
+                <div class="flex items-center gap-3">
+                  <span class="font-bold text-slate-800">${cls.students.length} Learners</span>
+                  <span class="text-slate-400">(${maleCount}M / ${femaleCount}F)</span>
+                </div>
+                <span class="px-2 py-0.5 rounded-md bg-slate-100 font-semibold text-slate-700">${daysCount} days</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        lucide.createIcons();
+      },
+
+      openCreateClassModal() {
+        document.getElementById('class-section-input').value = '';
+        document.getElementById('class-custom-subject').value = '';
+        document.getElementById('class-subject-select').value = 'Mathematics';
+        document.getElementById('custom-subject-wrapper').classList.add('hidden');
+        this.openModal('create-class-modal');
+      },
+
+      toggleCustomSubjectInput(val) {
+        const wrapper = document.getElementById('custom-subject-wrapper');
+        if (val === 'Other') {
+          wrapper.classList.remove('hidden');
+        } else {
+          wrapper.classList.add('hidden');
+        }
+      },
+
+      async handleCreateClass(e) {
+        e.preventDefault();
+        const gradeLevel = document.getElementById('class-grade-select').value;
+        const subjectSelect = document.getElementById('class-subject-select').value;
+        const customSubj = document.getElementById('class-custom-subject').value.trim();
+        const subject = subjectSelect === 'Other' ? (customSubj || 'Custom Subject') : subjectSelect;
+        const name = document.getElementById('class-section-input').value.trim();
+        const seedSamples = document.getElementById('seed-sample-students').checked;
+
+        if (!name) return;
+
+        const students = seedSamples
+          ? [
+              { id: this.uid(), name: 'Aquino, Gabriel T.', lrn: '109283000001', sex: 'Male' },
+              { id: this.uid(), name: 'Castillo, Joshua R.', lrn: '109283000002', sex: 'Male' },
+              { id: this.uid(), name: 'Mendoza, Daniel K.', lrn: '109283000003', sex: 'Male' },
+              { id: this.uid(), name: 'Fernandez, Sofia L.', lrn: '109283000004', sex: 'Female' },
+              { id: this.uid(), name: 'Garcia, Bianca M.', lrn: '109283000005', sex: 'Female' },
+              { id: this.uid(), name: 'Torres, Camille J.', lrn: '109283000006', sex: 'Female' }
+            ]
+          : [];
+
+        const newClass = {
+          id: this.uid(),
+          gradeLevel,
+          subject,
+          name,
+          createdAt: new Date().toISOString(),
+          lastSyncedAt: null,
+          students,
+          attendance: {},
+          terms: {
+            term1: this.createDefaultTermData(gradeLevel, subject),
+            term2: this.createDefaultTermData(gradeLevel, subject),
+            term3: this.createDefaultTermData(gradeLevel, subject)
+          }
+        };
+
+        this.state.classes.push(newClass);
+        await this.saveState();
+        this.closeModal('create-class-modal');
+        this.showToast(`Created ${gradeLevel} — ${name}`);
+        this.openClassroom(newClass.id);
+      },
+
+      /**
+       * ==========================================================================
+       * CLASSROOM WORKSPACE NAVIGATION
+       * ==========================================================================
+       */
+      openClassroom(classId) {
+        this.ui.activeClassId = classId;
+        this.ui.selectedDate = this.getTodayISO();
+        const cls = this.getActiveClass();
+        if (!cls) return;
+
+        // Ensure Term 1-3 structures exist on older imported objects
+        if (!cls.terms) {
+          cls.terms = {
+            term1: this.createDefaultTermData(cls.gradeLevel, cls.subject),
+            term2: this.createDefaultTermData(cls.gradeLevel, cls.subject),
+            term3: this.createDefaultTermData(cls.gradeLevel, cls.subject)
+          };
+        }
+
+        document.getElementById('dashboard-view').classList.add('hidden');
+        document.getElementById('classroom-view').classList.remove('hidden');
+
+        document.getElementById('active-class-grade').textContent = cls.gradeLevel;
+        document.getElementById('active-class-subject').textContent = cls.subject;
+        document.getElementById('active-class-name').textContent = cls.name;
+        document.getElementById('roster-count-badge').textContent = cls.students.length;
+        document.getElementById('active-class-sync-status').textContent = cls.lastSyncedAt
+          ? `Last synced: ${new Date(cls.lastSyncedAt).toLocaleString()}`
+          : 'Not synced yet';
+
+        this.updateTermTabLabels();
+        this.switchWorkspaceTab(this.ui.workspaceTab);
+      },
+
+      switchWorkspaceTab(tab) {
+        this.ui.workspaceTab = tab;
+        const tabs = ['attendance', 'grades', 'roster'];
+        tabs.forEach((t) => {
+          const btn = document.getElementById(`tab-btn-${t}`);
+          const panel = document.getElementById(`workspace-${t}`);
+          if (t === tab) {
+            btn.className = 'flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-bold bg-brand-700 text-white shadow-sm transition';
+            panel.classList.remove('hidden');
+          } else {
+            btn.className = 'flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100 transition';
+            panel.classList.add('hidden');
+          }
+        });
+
+        if (tab === 'attendance') this.renderAttendanceView();
+        if (tab === 'grades') this.renderGradesView();
+        if (tab === 'roster') this.renderRosterView();
+        lucide.createIcons();
+      },
+
+      deleteCurrentClass() {
+        const cls = this.getActiveClass();
+        if (!cls) return;
+        this.deleteClassById(cls.id);
+      },
+
+      deleteClassById(classId) {
+        const cls = this.state.classes.find((c) => c.id === classId);
+        if (!cls) return;
+        this.confirmAction(
+          'Delete Classroom',
+          `Are you sure you want to permanently delete "${cls.name}" (${cls.subject}) and all its attendance and Term 1–3 grade records?`,
+          async () => {
+            this.state.classes = this.state.classes.filter((c) => c.id !== classId);
+            await this.saveState();
+            this.showToast(`Deleted class "${cls.name}"`, 'info');
+            if (this.ui.activeClassId === classId) {
+              this.showDashboard();
+            } else {
+              this.renderDashboard();
+            }
+          }
+        );
+      },
+
+      /**
+       * ==========================================================================
+       * ATTENDANCE TRACKER, DATE PICKER, HISTORY & DEPED SF2 EXPORT
+       * ==========================================================================
+       */
+      changeAttendanceDate(newDate) {
+        if (!newDate) return;
+        this.ui.selectedDate = newDate;
+        this.renderAttendanceView();
+      },
+
+      changeAttendanceTermFilter(filterVal) {
+        this.ui.attendanceTermFilter = filterVal || 'all';
+        this.renderAttendanceView();
+      },
+
+      setAttendanceToday() {
+        this.ui.selectedDate = this.getTodayISO();
+        this.renderAttendanceView();
+      },
+
+      async setStudentAttendance(studentId, status) {
+        const cls = this.getActiveClass();
+        if (!cls) return;
+        const dateKey = this.ui.selectedDate;
+        if (!cls.attendance[dateKey]) {
+          cls.attendance[dateKey] = {};
+        }
+        cls.attendance[dateKey][studentId] = status;
+        await this.saveState();
+        this.renderAttendanceView();
+      },
+
+      async resetAllToPresent() {
+        const cls = this.getActiveClass();
+        if (!cls || cls.students.length === 0) return;
+        const dateKey = this.ui.selectedDate;
+        cls.attendance[dateKey] = {};
+        cls.students.forEach((s) => {
+          cls.attendance[dateKey][s.id] = 'P';
+        });
+        await this.saveState();
+        this.renderAttendanceView();
+        this.showToast(`Marked all learners Present for ${dateKey}`);
+      },
+
+      renderAttendanceView() {
+        const cls = this.getActiveClass();
+        if (!cls) return;
+
+        const dateKey = this.ui.selectedDate;
+        const dateInput = document.getElementById('attendance-date-input');
+        if (dateInput) dateInput.value = dateKey;
+
+        // Detect and display active Term badge for selected attendance date
+        const detectedTerm = this.detectTermForDate(dateKey);
+        const termBadge = document.getElementById('attendance-active-term-badge');
+        if (termBadge) {
+          const termNames = { term1: 'Term 1', term2: 'Term 2', term3: 'Term 3' };
+          if (detectedTerm) {
+            const rangeStr = this.formatShortRange(detectedTerm);
+            termBadge.textContent = `${termNames[detectedTerm]} (${rangeStr})`;
+            termBadge.className = 'px-3 py-1.5 rounded-xl text-xs font-extrabold bg-indigo-50 text-indigo-800 border border-indigo-200';
+          } else {
+            termBadge.textContent = 'Outside Configured Term Dates';
+            termBadge.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 border border-slate-200';
+          }
+        }
+
+        const filterSelect = document.getElementById('attendance-term-filter');
+        if (filterSelect) filterSelect.value = this.ui.attendanceTermFilter;
+
+        // Render Recorded Dates History Pills (filtered by active Term filter)
+        const allRecordedDates = Object.keys(cls.attendance || {}).sort().reverse();
+        const recordedDates = allRecordedDates.filter((d) => this.isDateInTermFilter(d, this.ui.attendanceTermFilter));
+        document.getElementById('recorded-days-count').textContent = `${recordedDates.length} school day(s) shown`;
+
+        const pillsContainer = document.getElementById('attendance-history-pills');
+        if (recordedDates.length === 0) {
+          pillsContainer.innerHTML = `<span class="text-xs text-slate-400 italic">No recorded dates in this view. Tap P, A, L, or E below to start logging.</span>`;
+        } else {
+          pillsContainer.innerHTML = recordedDates.map((d) => {
+            const isSelected = d === dateKey;
+            const formatted = new Date(d + 'T00:00:00').toLocaleDateString('en-PH', { month: 'short', day: 'numeric' });
+            return `
+              <button onclick="app.changeAttendanceDate('${d}')" class="px-3 py-1.5 rounded-lg text-xs font-bold shrink-0 border transition ${
+                isSelected
+                  ? 'bg-brand-700 text-white border-brand-700 shadow-sm'
+                  : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
+              }">
+                ${formatted}
+              </button>
+            `;
+          }).join('');
+        }
+
+        // Calculate Tallies for Selected Date
+        const dayRecord = cls.attendance[dateKey] || {};
+        let countP = 0, countA = 0, countL = 0, countE = 0;
+        cls.students.forEach((s) => {
+          const st = dayRecord[s.id];
+          if (st === 'P') countP++;
+          else if (st === 'A') countA++;
+          else if (st === 'L') countL++;
+          else if (st === 'E') countE++;
+        });
+
+        const totalLearners = cls.students.length;
+        const absPct = totalLearners > 0 ? ((countA / totalLearners) * 100).toFixed(1) : '0.0';
+        const absWarning = Number(absPct) > 20;
+
+        document.getElementById('attendance-tallies').innerHTML = `
+          <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5">
+            <div class="text-xs font-bold text-emerald-700">Present (P)</div>
+            <div class="text-xl font-extrabold text-emerald-900 mt-0.5">${countP}</div>
+          </div>
+          <div class="bg-rose-50 border border-rose-200 rounded-2xl p-3.5">
+            <div class="text-xs font-bold text-rose-700">Absent (A)</div>
+            <div class="text-xl font-extrabold text-rose-900 mt-0.5">${countA}</div>
+          </div>
+          <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5">
+            <div class="text-xs font-bold text-amber-700">Late (L)</div>
+            <div class="text-xl font-extrabold text-amber-900 mt-0.5">${countL}</div>
+          </div>
+          <div class="bg-sky-50 border border-sky-200 rounded-2xl p-3.5">
+            <div class="text-xs font-bold text-sky-700">Excused (E)</div>
+            <div class="text-xl font-extrabold text-sky-900 mt-0.5">${countE}</div>
+          </div>
+          <div class="col-span-2 sm:col-span-1 ${absWarning ? 'bg-rose-600 text-white border-rose-700' : 'bg-white border-slate-200 text-slate-900'} border rounded-2xl p-3.5">
+            <div class="text-xs font-bold ${absWarning ? 'text-rose-100' : 'text-slate-500'}">Daily Abs %</div>
+            <div class="text-xl font-extrabold mt-0.5">${absPct}%</div>
+          </div>
+        `;
+
+        // Render Student Rows Grouped by Male / Female
+        const tbody = document.getElementById('attendance-table-body');
+        if (totalLearners === 0) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="6" class="py-10 text-center text-slate-500">
+                No learners enrolled yet. Switch to the <strong>Roster</strong> tab to add or import learners.
+              </td>
+            </tr>
+          `;
+          return;
+        }
+
+        const sorted = this.getSortedStudents(cls);
+        let html = '';
+        let currentSex = '';
+        let sexIndex = 0;
+
+        sorted.forEach((student) => {
+          if (student.sex !== currentSex) {
+            currentSex = student.sex;
+            sexIndex = 0;
+            html += `
+              <tr class="bg-slate-50 border-y border-slate-200">
+                <td colspan="6" class="py-2 px-4 text-xs font-extrabold uppercase tracking-wider ${currentSex === 'Male' ? 'text-indigo-700' : 'text-pink-700'}">
+                  ${currentSex === 'Male' ? 'MALE LEARNERS' : 'FEMALE LEARNERS'}
+                </td>
+              </tr>
+            `;
+          }
+          sexIndex++;
+
+          const status = dayRecord[student.id] || '';
+          // Cumulative stats across filtered recorded dates
+          let cumP = 0, cumA = 0, cumL = 0, cumE = 0, cumRecorded = 0;
+          Object.entries(cls.attendance || {}).forEach(([recDate, rec]) => {
+            if (!this.isDateInTermFilter(recDate, this.ui.attendanceTermFilter)) return;
+            const s = rec[student.id];
+            if (s) {
+              cumRecorded++;
+              if (s === 'P') cumP++;
+              else if (s === 'A') cumA++;
+              else if (s === 'L') cumL++;
+              else if (s === 'E') cumE++;
+            }
+          });
+          const studentAbsPct = cumRecorded > 0 ? ((cumA / cumRecorded) * 100).toFixed(0) : '0';
+          const highAbs = Number(studentAbsPct) >= 20 && cumA > 0;
+
+          const btnBase = 'w-10 h-10 sm:w-11 sm:h-9 rounded-xl text-xs font-extrabold border transition flex items-center justify-center';
+          html += `
+            <tr class="hover:bg-slate-50/80 transition">
+              <td class="py-3 px-4 text-xs font-bold text-slate-400">${sexIndex}</td>
+              <td class="py-3 px-4">
+                <div class="font-bold text-slate-900">${this.escapeHTML(student.name)}</div>
+                ${student.lrn ? `<div class="text-[11px] text-slate-400">LRN: ${this.escapeHTML(student.lrn)}</div>` : ''}
+              </td>
+              <td class="py-3 px-4">
+                <div class="flex items-center justify-center gap-1.5">
+                  <button onclick="app.setStudentAttendance('${student.id}', 'P')" class="${btnBase} ${status === 'P' ? 'bg-emerald-600 text-white border-emerald-700 shadow-sm' : 'bg-white hover:bg-emerald-50 text-slate-600 border-slate-200'}" title="Present">P</button>
+                  <button onclick="app.setStudentAttendance('${student.id}', 'A')" class="${btnBase} ${status === 'A' ? 'bg-rose-600 text-white border-rose-700 shadow-sm' : 'bg-white hover:bg-rose-50 text-slate-600 border-slate-200'}" title="Absent">A</button>
+                  <button onclick="app.setStudentAttendance('${student.id}', 'L')" class="${btnBase} ${status === 'L' ? 'bg-amber-500 text-white border-amber-600 shadow-sm' : 'bg-white hover:bg-amber-50 text-slate-600 border-slate-200'}" title="Late">L</button>
+                  <button onclick="app.setStudentAttendance('${student.id}', 'E')" class="${btnBase} ${status === 'E' ? 'bg-sky-600 text-white border-sky-700 shadow-sm' : 'bg-white hover:bg-sky-50 text-slate-600 border-slate-200'}" title="Excused">E</button>
+                </div>
+              </td>
+              <td class="py-3 px-4 text-center text-xs font-semibold text-slate-600 hidden sm:table-cell">
+                <span class="text-emerald-700">${cumP}P</span> ·
+                <span class="text-rose-700">${cumA}A</span> ·
+                <span class="text-amber-700">${cumL}L</span> ·
+                <span class="text-sky-700">${cumE}E</span>
+              </td>
+              <td class="py-3 px-4 text-right">
+                <span class="inline-flex px-2 py-0.5 rounded-lg text-xs font-extrabold ${highAbs ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-slate-700'}">
+                  ${studentAbsPct}%
+                </span>
+              </td>
+              <td class="py-3 px-3 text-right">
+                <button onclick="app.deleteStudent('${student.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Delete Learner">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </td>
+            </tr>
+          `;
+        });
+
+        tbody.innerHTML = html;
+        lucide.createIcons();
+      },
+
+      exportSF2Excel() {
+        const cls = this.getActiveClass();
+        if (!cls || cls.students.length === 0) {
+          this.showToast('Add learners before exporting SF2', 'warning');
+          return;
+        }
+        if (typeof XLSX === 'undefined') {
+          this.showToast('Excel library still loading. Please try again.', 'error');
+          return;
+        }
+
+        const filterKey = this.ui.attendanceTermFilter;
+        const termNames = { all: 'Full_Year', term1: 'Term_1', term2: 'Term_2', term3: 'Term_3' };
+        let schoolDays = [];
+        let periodLabel = '';
+        let sheetTabName = '';
+        let fileSuffix = '';
+
+        if (filterKey !== 'all' && this.state.termDurations?.[filterKey]?.start && this.state.termDurations?.[filterKey]?.end) {
+          const { start, end } = this.state.termDurations[filterKey];
+          periodLabel = `${termNames[filterKey].replace('_', ' ')} (${start} to ${end})`;
+          sheetTabName = `SF2_${termNames[filterKey]}`;
+          fileSuffix = termNames[filterKey];
+
+          const cur = new Date(start + 'T00:00:00');
+          const last = new Date(end + 'T00:00:00');
+          while (cur <= last && schoolDays.length < 180) {
+            const y = cur.getFullYear();
+            const m = String(cur.getMonth() + 1).padStart(2, '0');
+            const d = String(cur.getDate()).padStart(2, '0');
+            const iso = `${y}-${m}-${d}`;
+            const dow = cur.getDay();
+            const hasRecord = !!cls.attendance[iso];
+            if ((dow !== 0 && dow !== 6) || hasRecord) {
+              schoolDays.push({ iso, label: `${cur.toLocaleString('en-US', { month: 'short' })} ${cur.getDate()}` });
+            }
+            cur.setDate(cur.getDate() + 1);
+          }
+        } else {
+          // Determine target month from currently selected attendance date
+          const [yearStr, monthStr] = this.ui.selectedDate.split('-');
+          const year = parseInt(yearStr, 10);
+          const month = parseInt(monthStr, 10); // 1-12
+          const monthName = new Date(year, month - 1, 1).toLocaleString('en-US', { month: 'long' });
+          const daysInMonth = new Date(year, month, 0).getDate();
+          periodLabel = `Month of: ${monthName} ${year}`;
+          sheetTabName = `SF2_${monthName}_${year}`;
+          fileSuffix = `${monthName}_${year}`;
+
+          for (let d = 1; d <= daysInMonth; d++) {
+            const iso = `${yearStr}-${monthStr}-${String(d).padStart(2, '0')}`;
+            const dow = new Date(year, month - 1, d).getDay();
+            const hasRecord = !!cls.attendance[iso];
+            if ((dow !== 0 && dow !== 6) || hasRecord) {
+              const dayLetter = ['Su', 'M', 'T', 'W', 'TH', 'F', 'Sa'][dow];
+              schoolDays.push({ day: d, iso, label: `${d} (${dayLetter})` });
+            }
+          }
+        }
+
+        const sorted = this.getSortedStudents(cls);
+        const males = sorted.filter((s) => s.sex === 'Male');
+        const females = sorted.filter((s) => s.sex !== 'Male');
+
+        const aoa = [
+          ['SCHOOL FORM 2 (SF2) DAILY ATTENDANCE REPORT OF LEARNERS'],
+          [`School Year: 2026-2027`, '', periodLabel, '', `Grade Level: ${cls.gradeLevel}`, '', `Section: ${cls.name}`, '', `Subject: ${cls.subject}`],
+          [],
+          ['No.', 'LRN', "LEARNER'S NAME (Last Name, First Name, Middle Name)", 'Sex', ...schoolDays.map((d) => d.label), 'Total Present', 'Total Absent', 'Total Late', 'Total Excused', 'Attendance %']
+        ];
+
+        const buildGroupRows = (groupList, groupTitle) => {
+          aoa.push([groupTitle]);
+          groupList.forEach((student, idx) => {
+            let p = 0, a = 0, l = 0, e = 0, activeDays = 0;
+            const dayCells = schoolDays.map((sd) => {
+              const code = (cls.attendance[sd.iso] && cls.attendance[sd.iso][student.id]) || '';
+              if (code) {
+                activeDays++;
+                if (code === 'P') p++;
+                else if (code === 'A') a++;
+                else if (code === 'L') l++;
+                else if (code === 'E') e++;
+              }
+              return code;
+            });
+            const attPct = activeDays > 0 ? (((p + l + e) / activeDays) * 100).toFixed(1) + '%' : '—';
+            aoa.push([idx + 1, student.lrn || '', student.name, student.sex, ...dayCells, p, a, l, e, attPct]);
+          });
+        };
+
+        buildGroupRows(males, 'MALE');
+        aoa.push([]);
+        buildGroupRows(females, 'FEMALE');
+
+        const ws = XLSX.utils.aoa_to_sheet(aoa);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, sheetTabName.slice(0, 31));
+        XLSX.writeFile(wb, `SF2_${cls.name.replace(/\s+/g, '_')}_${fileSuffix}.xlsx`);
+        this.showToast(`Exported SF2 (${periodLabel})`);
+      },
+
+      /**
+       * ==========================================================================
+       * GRADES & DEPED TRANSMUTATION (TERM 1, TERM 2, TERM 3 & FINAL SUMMARY)
+       * ==========================================================================
+       */
+      switchTerm(termKey) {
+        this.ui.activeTerm = termKey;
+        ['term1', 'term2', 'term3', 'final'].forEach((k) => {
+          const btn = document.getElementById(`term-btn-${k}`);
+          if (k === termKey) {
+            btn.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold bg-white text-brand-800 shadow-sm transition flex items-center gap-1.5';
+          } else {
+            btn.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5';
+          }
+        });
+        this.renderGradesView();
+        lucide.createIcons();
+      },
+
+      async updateComponentWeight(category, value) {
+        const cls = this.getActiveClass();
+        if (!cls || this.ui.activeTerm === 'final') return;
+        const termData = cls.terms[this.ui.activeTerm];
+        termData.weights[category] = Math.max(0, Math.min(100, Number(value) || 0));
+        await this.saveState();
+        this.renderGradesView();
+      },
+
+      async autoFillWeights() {
+        const cls = this.getActiveClass();
+        if (!cls || this.ui.activeTerm === 'final') return;
+        cls.terms[this.ui.activeTerm].weights = this.getRecommendedWeights(cls.gradeLevel, cls.subject);
+        await this.saveState();
+        this.renderGradesView();
+        this.showToast(`Auto-filled DepEd weights for ${cls.gradeLevel} ${cls.subject}`);
+      },
+
+      openAddGradeItemModal(itemId = null) {
+        const cls = this.getActiveClass();
+        if (!cls || this.ui.activeTerm === 'final') return;
+        const termData = cls.terms[this.ui.activeTerm];
+
+        if (itemId) {
+          const item = termData.items.find((i) => i.id === itemId);
+          if (!item) return;
+          document.getElementById('grade-item-modal-title').textContent = 'Edit Assessment Item';
+          document.getElementById('edit-grade-item-id').value = item.id;
+          document.getElementById('grade-item-category').value = item.category;
+          document.getElementById('grade-item-title').value = item.title;
+          document.getElementById('grade-item-hps').value = item.hps;
+        } else {
+          document.getElementById('grade-item-modal-title').textContent = 'Add Assessment Item';
+          document.getElementById('edit-grade-item-id').value = '';
+          document.getElementById('grade-item-category').value = 'Written Works';
+          document.getElementById('grade-item-title').value = '';
+          document.getElementById('grade-item-hps').value = 20;
+        }
+        this.openModal('grade-item-modal');
+      },
+
+      async handleSaveGradeItem(e) {
+        e.preventDefault();
+        const cls = this.getActiveClass();
+        if (!cls || this.ui.activeTerm === 'final') return;
+        const termData = cls.terms[this.ui.activeTerm];
+
+        const editId = document.getElementById('edit-grade-item-id').value;
+        const category = document.getElementById('grade-item-category').value;
+        const title = document.getElementById('grade-item-title').value.trim();
+        const hps = Math.max(1, Number(document.getElementById('grade-item-hps').value) || 20);
+
+        if (!title) return;
+
+        if (editId) {
+          const existing = termData.items.find((i) => i.id === editId);
+          if (existing) {
+            existing.category = category;
+            existing.title = title;
+            existing.hps = hps;
+          }
+          this.showToast('Assessment updated');
+        } else {
+          const newItemId = this.uid();
+          termData.items.push({ id: newItemId, category, title, hps });
+          termData.scores[newItemId] = {};
+          this.showToast(`Added "${title}" to ${this.ui.activeTerm.toUpperCase()}`);
+        }
+
+        await this.saveState();
+        this.closeModal('grade-item-modal');
+        this.renderGradesView();
+        lucide.createIcons();
+      },
+
+      deleteGradeItem(itemId) {
+        const cls = this.getActiveClass();
+        if (!cls || this.ui.activeTerm === 'final') return;
+        const termData = cls.terms[this.ui.activeTerm];
+        const item = termData.items.find((i) => i.id === itemId);
+        if (!item) return;
+
+        this.confirmAction(
+          'Delete Assessment',
+          `Delete "${item.title}" (${item.category}) and all student scores for this item?`,
+          async () => {
+            termData.items = termData.items.filter((i) => i.id !== itemId);
+            delete termData.scores[itemId];
+            await this.saveState();
+            this.renderGradesView();
+            lucide.createIcons();
+            this.showToast('Assessment deleted', 'info');
+          }
+        );
+      },
+
+      async updateStudentScore(itemId, studentId, rawVal) {
+        const cls = this.getActiveClass();
+        if (!cls || this.ui.activeTerm === 'final') return;
+        const termData = cls.terms[this.ui.activeTerm];
+        const item = termData.items.find((i) => i.id === itemId);
+        if (!item) return;
+
+        if (!termData.scores[itemId]) termData.scores[itemId] = {};
+
+        if (rawVal === '' || rawVal === null) {
+          delete termData.scores[itemId][studentId];
+        } else {
+          const num = Math.max(0, Math.min(item.hps, Number(rawVal)));
+          termData.scores[itemId][studentId] = num;
+        }
+
+        await this.saveState();
+        // Update computed cells inline without losing input focus
+        this.refreshComputedGradeCells();
+      },
+
+      computeTermStudentResult(cls, termKey, studentId) {
+        const termData = cls.terms[termKey];
+        if (!termData || !termData.items || termData.items.length === 0) {
+          return { initialGrade: null, transmutedGrade: null, componentBreakdown: {} };
+        }
+
+        let initialGrade = 0;
+        let activeWeightSum = 0;
+        const componentBreakdown = {};
+
+        GRADE_COMPONENTS.forEach((comp) => {
+          const weight = Number(termData.weights[comp]) || 0;
+          const compItems = termData.items.filter((i) => i.category === comp);
+          if (compItems.length === 0 || weight === 0) return;
+
+          let earned = 0;
+          let possible = 0;
+          let hasAnyScore = false;
+
+          compItems.forEach((item) => {
+            const sc = termData.scores[item.id] ? termData.scores[item.id][studentId] : undefined;
+            if (sc !== undefined && sc !== null && !isNaN(sc)) {
+              earned += Number(sc);
+              possible += Number(item.hps);
+              hasAnyScore = true;
+            }
+          });
+
+          if (hasAnyScore && possible > 0) {
+            const ps = (earned / possible) * 100;
+            const ws = (ps * weight) / 100;
+            initialGrade += ws;
+            activeWeightSum += weight;
+            componentBreakdown[comp] = { ps, ws };
+          }
+        });
+
+        if (activeWeightSum === 0) {
+          return { initialGrade: null, transmutedGrade: null, componentBreakdown };
+        }
+
+        // Normalize if only some weighted components have assessments encoded so far
+        const normalizedInitial = activeWeightSum < 100
+          ? (initialGrade / activeWeightSum) * 100
+          : initialGrade;
+
+        const transmuted = transmuteDepEdGrade(normalizedInitial);
+        return {
+          initialGrade: normalizedInitial,
+          transmutedGrade: transmuted,
+          componentBreakdown
+        };
+      },
+
+      refreshComputedGradeCells() {
+        const cls = this.getActiveClass();
+        if (!cls || this.ui.activeTerm === 'final') return;
+        const sorted = this.getSortedStudents(cls);
+        sorted.forEach((student) => {
+          const res = this.computeTermStudentResult(cls, this.ui.activeTerm, student.id);
+          const initEl = document.getElementById(`init-grade-${student.id}`);
+          const transEl = document.getElementById(`trans-grade-${student.id}`);
+          if (initEl) {
+            initEl.textContent = res.initialGrade !== null ? res.initialGrade.toFixed(2) : '—';
+          }
+          if (transEl) {
+            if (res.transmutedGrade !== null) {
+              transEl.textContent = res.transmutedGrade;
+              transEl.className = `inline-flex px-2.5 py-1 rounded-lg text-xs font-extrabold ${
+                res.transmutedGrade >= 75 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
+              }`;
+            } else {
+              transEl.textContent = '—';
+              transEl.className = 'inline-flex px-2.5 py-1 rounded-lg text-xs font-extrabold bg-slate-100 text-slate-500';
+            }
+          }
+        });
+      },
+
+      renderGradesView() {
+        const cls = this.getActiveClass();
+        if (!cls) return;
+
+        const termKey = this.ui.activeTerm;
+        const addBtn = document.getElementById('add-grade-item-btn');
+        const weightsCard = document.getElementById('weights-config-card');
+        const container = document.getElementById('gradebook-container');
+
+        if (termKey === 'final') {
+          addBtn.classList.add('hidden');
+          weightsCard.classList.add('hidden');
+          this.renderFinalSummaryTable(cls, container);
+          return;
+        }
+
+        addBtn.classList.remove('hidden');
+        weightsCard.classList.remove('hidden');
+
+        const termLabels = { term1: 'Term 1', term2: 'Term 2', term3: 'Term 3' };
+        const rangeStr = this.formatShortRange(termKey);
+        document.getElementById('weights-term-label').textContent = rangeStr
+          ? `${termLabels[termKey]} (${rangeStr})`
+          : termLabels[termKey];
+
+        const termData = cls.terms[termKey];
+        const totalWeight = GRADE_COMPONENTS.reduce((sum, c) => sum + (Number(termData.weights[c]) || 0), 0);
+        const totalBadge = document.getElementById('weights-total-badge');
+        totalBadge.textContent = `Total: ${totalWeight}%`;
+        totalBadge.className = totalWeight === 100
+          ? 'px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800'
+          : 'px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-rose-100 text-rose-800 animate-pulse';
+
+        // Render Weights Inputs
+        document.getElementById('weights-inputs-grid').innerHTML = GRADE_COMPONENTS.map((comp) => `
+          <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+            <label class="block text-[11px] font-bold text-slate-600 truncate" title="${comp}">${comp}</label>
+            <div class="flex items-center gap-1 mt-1">
+              <input type="number" min="0" max="100" value="${termData.weights[comp] ?? 0}"
+                onchange="app.updateComponentWeight('${comp}', this.value)"
+                class="w-full px-2 py-1 rounded-lg border border-slate-300 text-xs font-extrabold text-slate-900 bg-white focus:ring-2 focus:ring-brand-500 outline-none" />
+              <span class="text-xs font-bold text-slate-400">%</span>
+            </div>
+          </div>
+        `).join('');
+
+        // Render Score Matrix
+        if (cls.students.length === 0) {
+          container.innerHTML = `<div class="p-10 text-center text-sm text-slate-500">No learners in this class yet. Add learners in the <strong>Roster</strong> tab first.</div>`;
+          return;
+        }
+
+        if (termData.items.length === 0) {
+          container.innerHTML = `
+            <div class="p-10 text-center">
+              <p class="text-sm font-semibold text-slate-700">No assessment items added for ${termLabels[termKey]} yet.</p>
+              <p class="text-xs text-slate-500 mt-1">Click <strong>Add Assessment Item</strong> to create quizzes, oral recitations, performance tasks, summatives, or exams.</p>
+            </div>
+          `;
+          return;
+        }
+
+        const sorted = this.getSortedStudents(cls);
+        const catBadgeColors = {
+          'Written Works': 'bg-blue-100 text-blue-800',
+          'Oral': 'bg-purple-100 text-purple-800',
+          'Performance Task': 'bg-amber-100 text-amber-800',
+          'Summative 1': 'bg-teal-100 text-teal-800',
+          'Summative 2': 'bg-cyan-100 text-cyan-800',
+          'Exam': 'bg-rose-100 text-rose-800'
+        };
+
+        let headerCols = termData.items.map((item) => `
+          <th class="py-3 px-3 min-w-[130px] border-l border-slate-200 align-top">
+            <div class="flex items-center justify-between gap-1">
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold ${catBadgeColors[item.category] || 'bg-slate-200 text-slate-700'}">${this.escapeHTML(item.category)}</span>
+              <div class="flex items-center gap-1">
+                <button onclick="app.openAddGradeItemModal('${item.id}')" class="text-slate-400 hover:text-brand-700" title="Edit item"><i data-lucide="pencil" class="w-3 h-3"></i></button>
+                <button onclick="app.deleteGradeItem('${item.id}')" class="text-slate-400 hover:text-rose-600" title="Delete item"><i data-lucide="trash-2" class="w-3 h-3"></i></button>
+              </div>
+            </div>
+            <div class="text-xs font-bold text-slate-900 mt-1 line-clamp-1" title="${this.escapeHTML(item.title)}">${this.escapeHTML(item.title)}</div>
+            <div class="text-[11px] font-semibold text-slate-500 mt-0.5">HPS: ${item.hps}</div>
+          </th>
+        `).join('');
+
+        let rowsHtml = '';
+        let currentSex = '';
+
+        sorted.forEach((student) => {
+          if (student.sex !== currentSex) {
+            currentSex = student.sex;
+            rowsHtml += `
+              <tr class="bg-slate-50 border-y border-slate-200">
+                <td colspan="${termData.items.length + 3}" class="py-1.5 px-4 text-[11px] font-extrabold uppercase tracking-wider ${currentSex === 'Male' ? 'text-indigo-700' : 'text-pink-700'}">
+                  ${currentSex === 'Male' ? 'MALE' : 'FEMALE'}
+                </td>
+              </tr>
+            `;
+          }
+
+          const scoreCells = termData.items.map((item) => {
+            const val = termData.scores[item.id] && termData.scores[item.id][student.id] !== undefined
+              ? termData.scores[item.id][student.id]
+              : '';
+            return `
+              <td class="py-2 px-3 border-l border-slate-100 text-center">
+                <input type="number" min="0" max="${item.hps}" step="0.5" value="${val}" placeholder="—"
+                  oninput="app.updateStudentScore('${item.id}', '${student.id}', this.value)"
+                  class="w-20 text-center py-1.5 px-2 rounded-lg border border-slate-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 text-sm font-bold text-slate-900 outline-none" />
+              </td>
+            `;
+          }).join('');
+
+          const res = this.computeTermStudentResult(cls, termKey, student.id);
+          const transBadge = res.transmutedGrade !== null
+            ? `<span id="trans-grade-${student.id}" class="inline-flex px-2.5 py-1 rounded-lg text-xs font-extrabold ${res.transmutedGrade >= 75 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${res.transmutedGrade}</span>`
+            : `<span id="trans-grade-${student.id}" class="inline-flex px-2.5 py-1 rounded-lg text-xs font-extrabold bg-slate-100 text-slate-500">—</span>`;
+
+          rowsHtml += `
+            <tr class="hover:bg-slate-50/80">
+              <td class="py-2.5 px-4 font-bold text-slate-900 bg-white sticky-col-1 border-r border-slate-200 min-w-[205px]">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="truncate">${this.escapeHTML(student.name)}</span>
+                  <button onclick="app.deleteStudent('${student.id}')" class="p-1 rounded-lg text-slate-300 hover:text-rose-600 hover:bg-rose-50 transition shrink-0" title="Remove learner">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </td>
+              ${scoreCells}
+              <td class="py-2.5 px-3 text-center border-l border-slate-200 bg-slate-50/60 font-bold text-xs text-slate-700" id="init-grade-${student.id}">
+                ${res.initialGrade !== null ? res.initialGrade.toFixed(2) : '—'}
+              </td>
+              <td class="py-2.5 px-3 text-center border-l border-slate-200 bg-brand-50/40">
+                ${transBadge}
+              </td>
+            </tr>
+          `;
+        });
+
+        container.innerHTML = `
+          <div class="overflow-x-auto table-scroll">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-100 border-b border-slate-200 text-xs text-slate-600">
+                  <th class="py-3 px-4 font-extrabold uppercase tracking-wider bg-slate-100 sticky-col-1 border-r border-slate-200 min-w-[190px]">Learner Name</th>
+                  ${headerCols}
+                  <th class="py-3 px-3 text-center font-extrabold uppercase tracking-wider border-l border-slate-200 min-w-[95px]">Initial</th>
+                  <th class="py-3 px-3 text-center font-extrabold uppercase tracking-wider border-l border-slate-200 bg-brand-100/60 text-brand-900 min-w-[105px]">DepEd Grade</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 text-sm">
+                ${rowsHtml}
+              </tbody>
+            </table>
+          </div>
+        `;
+      },
+
+      renderFinalSummaryTable(cls, container) {
+        if (cls.students.length === 0) {
+          container.innerHTML = `<div class="p-10 text-center text-sm text-slate-500">No learners enrolled yet.</div>`;
+          return;
+        }
+
+        const sorted = this.getSortedStudents(cls);
+        let rowsHtml = '';
+        let currentSex = '';
+
+        sorted.forEach((student) => {
+          if (student.sex !== currentSex) {
+            currentSex = student.sex;
+            rowsHtml += `
+              <tr class="bg-slate-50 border-y border-slate-200">
+                <td colspan="7" class="py-1.5 px-4 text-[11px] font-extrabold uppercase tracking-wider ${currentSex === 'Male' ? 'text-indigo-700' : 'text-pink-700'}">
+                  ${currentSex === 'Male' ? 'MALE LEARNERS' : 'FEMALE LEARNERS'}
+                </td>
+              </tr>
+            `;
+          }
+
+          const t1 = this.computeTermStudentResult(cls, 'term1', student.id).transmutedGrade;
+          const t2 = this.computeTermStudentResult(cls, 'term2', student.id).transmutedGrade;
+          const t3 = this.computeTermStudentResult(cls, 'term3', student.id).transmutedGrade;
+
+          const validTerms = [t1, t2, t3].filter((g) => g !== null);
+          const finalRating = validTerms.length > 0
+            ? Math.round(validTerms.reduce((a, b) => a + b, 0) / validTerms.length)
+            : null;
+
+          const info = getDepEdDescriptor(finalRating);
+
+          rowsHtml += `
+            <tr class="hover:bg-slate-50/80">
+              <td class="py-3 px-4 font-bold text-slate-900">${this.escapeHTML(student.name)}</td>
+              <td class="py-3 px-4 text-center font-bold text-slate-700">${t1 ?? '—'}</td>
+              <td class="py-3 px-4 text-center font-bold text-slate-700">${t2 ?? '—'}</td>
+              <td class="py-3 px-4 text-center font-bold text-slate-700">${t3 ?? '—'}</td>
+              <td class="py-3 px-4 text-center">
+                <span class="inline-flex px-3 py-1 rounded-lg text-sm font-extrabold ${finalRating !== null ? (finalRating >= 75 ? 'bg-brand-100 text-brand-900' : 'bg-rose-100 text-rose-900') : 'bg-slate-100 text-slate-500'}">
+                  ${finalRating ?? '—'}
+                </span>
+              </td>
+              <td class="py-3 px-4 text-center">
+                <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-extrabold ${info.badgeClass}">${info.remarks}</span>
+              </td>
+              <td class="py-3 px-4 text-xs font-semibold text-slate-600">${info.descriptor}</td>
+            </tr>
+          `;
+        });
+
+        container.innerHTML = `
+          <div class="p-4 bg-brand-50/60 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h4 class="text-sm font-extrabold text-slate-900">Summary of Quarterly / Term Grades (Term 1 – Term 3)</h4>
+              <p class="text-xs text-slate-500">Final Rating is automatically computed from available Term 1, Term 2, and Term 3 transmuted grades.</p>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-100 border-b border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-600">
+                  <th class="py-3.5 px-4">Learner Name</th>
+                  <th class="py-3.5 px-4 text-center">Term 1</th>
+                  <th class="py-3.5 px-4 text-center">Term 2</th>
+                  <th class="py-3.5 px-4 text-center">Term 3</th>
+                  <th class="py-3.5 px-4 text-center bg-brand-100/50 text-brand-900">Final Rating</th>
+                  <th class="py-3.5 px-4 text-center">Remarks</th>
+                  <th class="py-3.5 px-4">DepEd Descriptor</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 text-sm">
+                ${rowsHtml}
+              </tbody>
+            </table>
+          </div>
+        `;
+      },
+
+      exportGradesExcel() {
+        const cls = this.getActiveClass();
+        if (!cls || cls.students.length === 0) {
+          this.showToast('Add learners before exporting grades', 'warning');
+          return;
+        }
+        if (typeof XLSX === 'undefined') {
+          this.showToast('Excel library still loading', 'error');
+          return;
+        }
+
+        const wb = XLSX.utils.book_new();
+        const sorted = this.getSortedStudents(cls);
+
+        // Sheet 1: Final Summary (Term 1-3)
+        const summaryRows = [
+          [`DEPED CLASS RECORD SUMMARY — ${cls.gradeLevel} | ${cls.subject} | ${cls.name}`],
+          [],
+          ['No.', 'LRN', 'Learner Name', 'Sex', 'Term 1 Grade', 'Term 2 Grade', 'Term 3 Grade', 'Final Rating', 'Remarks', 'Descriptor']
+        ];
+
+        sorted.forEach((student, idx) => {
+          const t1 = this.computeTermStudentResult(cls, 'term1', student.id).transmutedGrade;
+          const t2 = this.computeTermStudentResult(cls, 'term2', student.id).transmutedGrade;
+          const t3 = this.computeTermStudentResult(cls, 'term3', student.id).transmutedGrade;
+          const valid = [t1, t2, t3].filter((v) => v !== null);
+          const finalRating = valid.length > 0 ? Math.round(valid.reduce((a, b) => a + b, 0) / valid.length) : '';
+          const info = getDepEdDescriptor(finalRating === '' ? null : finalRating);
+
+          summaryRows.push([
+            idx + 1,
+            student.lrn || '',
+            student.name,
+            student.sex,
+            t1 ?? '',
+            t2 ?? '',
+            t3 ?? '',
+            finalRating,
+            info.remarks,
+            info.descriptor
+          ]);
+        });
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(summaryRows), 'Final_Summary');
+
+        // Sheets 2-4: Term 1, Term 2, Term 3 Detailed Scores
+        ['term1', 'term2', 'term3'].forEach((tKey, i) => {
+          const termData = cls.terms[tKey];
+          const tRows = [
+            [`TERM ${i + 1} DETAILED CLASS RECORD — ${cls.subject} (${cls.name})`],
+            [],
+            ['No.', 'Learner Name', 'Sex', ...termData.items.map((it) => `${it.title} (${it.category} / ${it.hps})`), 'Initial Grade', 'Transmuted Grade']
+          ];
+          sorted.forEach((student, idx) => {
+            const scores = termData.items.map((it) => {
+              const v = termData.scores[it.id]?.[student.id];
+              return v !== undefined ? v : '';
+            });
+            const res = this.computeTermStudentResult(cls, tKey, student.id);
+            tRows.push([
+              idx + 1,
+              student.name,
+              student.sex,
+              ...scores,
+              res.initialGrade !== null ? Number(res.initialGrade.toFixed(2)) : '',
+              res.transmutedGrade ?? ''
+            ]);
+          });
+          XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(tRows), `Term_${i + 1}`);
+        });
+
+        XLSX.writeFile(wb, `Grades_Term1-3_${cls.name.replace(/\s+/g, '_')}_${cls.subject.replace(/\s+/g, '_')}.xlsx`);
+        this.showToast('Exported Term 1–3 Gradebook (.xlsx)');
+      },
+
+      /**
+       * ==========================================================================
+       * STUDENT ROSTER & SMART EXCEL/CSV IMPORTER
+       * ==========================================================================
+       */
+      renderRosterView() {
+        const cls = this.getActiveClass();
+        if (!cls) return;
+
+        document.getElementById('roster-count-badge').textContent = cls.students.length;
+        const tbody = document.getElementById('roster-table-body');
+
+        if (cls.students.length === 0) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="5" class="py-10 text-center text-slate-500">
+                No learners added yet. Use the form above or upload an Excel/CSV file.
+              </td>
+            </tr>
+          `;
+          return;
+        }
+
+        const sorted = this.getSortedStudents(cls);
+        tbody.innerHTML = sorted.map((student, idx) => `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="py-3 px-4 text-xs font-bold text-slate-400">${idx + 1}</td>
+            <td class="py-3 px-4 font-bold text-slate-900">${this.escapeHTML(student.name)}</td>
+            <td class="py-3 px-4 text-xs text-slate-500 font-mono">${this.escapeHTML(student.lrn || '—')}</td>
+            <td class="py-3 px-4">
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${student.sex === 'Male' ? 'bg-indigo-100 text-indigo-800' : 'bg-pink-100 text-pink-800'}">
+                ${student.sex}
+              </span>
+            </td>
+            <td class="py-3 px-4 text-right">
+              <button onclick="app.deleteStudent('${student.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Remove learner">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </td>
+          </tr>
+        `).join('');
+      },
+
+      async handleAddStudent(e) {
+        e.preventDefault();
+        const cls = this.getActiveClass();
+        if (!cls) return;
+
+        const nameInput = document.getElementById('new-student-name');
+        const lrnInput = document.getElementById('new-student-lrn');
+        const sexInput = document.getElementById('new-student-sex');
+
+        const name = nameInput.value.trim();
+        if (!name) return;
+
+        cls.students.push({
+          id: this.uid(),
+          name,
+          lrn: lrnInput.value.trim(),
+          sex: sexInput.value
+        });
+
+        nameInput.value = '';
+        lrnInput.value = '';
+        await this.saveState();
+        this.renderRosterView();
+        lucide.createIcons();
+        this.showToast(`Added ${name}`);
+      },
+
+      deleteStudent(studentId) {
+        const cls = this.getActiveClass();
+        if (!cls) return;
+        const student = cls.students.find((s) => s.id === studentId);
+        if (!student) return;
+
+        this.confirmAction(
+          'Remove Learner',
+          `Remove "${student.name}" from ${cls.name}? This will also delete their attendance logs and Term 1–3 scores.`,
+          async () => {
+            cls.students = cls.students.filter((s) => s.id !== studentId);
+            // Clean up student's attendance records across all dates
+            Object.values(cls.attendance || {}).forEach((dayRec) => {
+              delete dayRec[studentId];
+            });
+            // Clean up student's scores across Term 1, Term 2, and Term 3
+            ['term1', 'term2', 'term3'].forEach((tKey) => {
+              const scoresObj = cls.terms?.[tKey]?.scores || {};
+              Object.values(scoresObj).forEach((itemScores) => {
+                delete itemScores[studentId];
+              });
+            });
+
+            await this.saveState();
+            document.getElementById('roster-count-badge').textContent = cls.students.length;
+            if (this.ui.workspaceTab === 'attendance') this.renderAttendanceView();
+            if (this.ui.workspaceTab === 'grades') this.renderGradesView();
+            if (this.ui.workspaceTab === 'roster') this.renderRosterView();
+            lucide.createIcons();
+            this.showToast(`Removed ${student.name}`, 'info');
+          }
+        );
+      },
+
+      downloadRosterTemplate() {
+        if (typeof XLSX === 'undefined') {
+          this.showToast('Excel library still loading', 'error');
+          return;
+        }
+        const sampleData = [
+          { 'Student Name': 'Bautista, Juan Carlos M.', 'Sex': 'Male', 'LRN': '109283746501' },
+          { 'Student Name': 'Reyes, Mark Anthony D.', 'Sex': 'Male', 'LRN': '109283746502' },
+          { 'Student Name': 'Dela Cruz, Maria Angela S.', 'Sex': 'Female', 'LRN': '109283746503' },
+          { 'Student Name': 'Santos, Bianca Rose P.', 'Sex': 'Female', 'LRN': '109283746504' }
+        ];
+        const ws = XLSX.utils.json_to_sheet(sampleData);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Roster_Template');
+        XLSX.writeFile(wb, 'DepEd_Learner_Roster_Template.xlsx');
+        this.showToast('Downloaded Excel Roster Template');
+      },
+
+      importRosterFile(event) {
+        const file = event.target.files[0];
+        const cls = this.getActiveClass();
+        if (!file || !cls) return;
+
+        const reader = new FileReader();
+        reader.onload = async (e) => {
+          try {
+            const data = new Uint8Array(e.target.result);
+            const workbook = XLSX.read(data, { type: 'array' });
+            const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+            const rows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+
+            let importedCount = 0;
+
+            rows.forEach((row) => {
+              // Normalize keys to handle messy headers gracefully
+              const normalized = {};
+              Object.keys(row).forEach((k) => {
+                normalized[k.trim().toLowerCase().replace(/[^a-z0-9]/g, '')] = String(row[k]).trim();
+              });
+
+              const nameVal =
+                normalized.studentname ||
+                normalized.learnername ||
+                normalized.learnersname ||
+                normalized.name ||
+                normalized.fullname ||
+                normalized.learner ||
+                '';
+
+              if (!nameVal || nameVal.toLowerCase() === 'male' || nameVal.toLowerCase() === 'female') return;
+
+              const rawSex = (normalized.sex || normalized.gender || 'Male').toLowerCase();
+              const sex = rawSex.startsWith('f') || rawSex === 'girl' ? 'Female' : 'Male';
+              const lrn = normalized.lrn || normalized.id || '';
+
+              cls.students.push({
+                id: this.uid(),
+                name: nameVal,
+                lrn,
+                sex
+              });
+              importedCount++;
+            });
+
+            if (importedCount > 0) {
+              await this.saveState();
+              this.renderRosterView();
+              lucide.createIcons();
+              this.showToast(`Successfully imported ${importedCount} learner(s)!`);
+            } else {
+              this.showToast('No valid learner rows found. Check column headers (Name, Sex).', 'warning');
+            }
+          } catch (err) {
+            console.error(err);
+            this.showToast('Failed to parse file. Please check the Excel/CSV format.', 'error');
+          } finally {
+            event.target.value = '';
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      },
+
+      /**
+       * ==========================================================================
+       * JSON BACKUP & RESTORE
+       * ==========================================================================
+       */
+      exportJSONBackup() {
+        const backupPayload = {
+          app: 'DepEd Classroom Attendance & Gradebook (Term 1-3)',
+          exportedAt: new Date().toISOString(),
+          data: this.state
+        };
+        const blob = new Blob([JSON.stringify(backupPayload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `DepEd_Gradebook_Backup_${this.getTodayISO()}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        this.showToast('Downloaded JSON backup file');
+      },
+      async importJSONBackup(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = async (e) => {
+          try {
+            const parsed = JSON.parse(e.target.result);
+            const restoredState = parsed.data && Array.isArray(parsed.data.classes)
+              ? parsed.data
+              : (Array.isArray(parsed.classes) ? parsed : null);
+
+            if (!restoredState) {
+              this.showToast('Invalid backup file format.', 'error');
+              return;
+            }
+
+            this.confirmAction(
+              'Restore Backup',
+              `This will replace your current data with ${restoredState.classes.length} class(es) from the backup file. Continue?`,
+              async () => {
+                this.state = {
+                  classes: restoredState.classes,
+                  webhookUrl: restoredState.webhookUrl || this.state.webhookUrl,
+                  lastGlobalSync: restoredState.lastGlobalSync || null,
+                  termDurations: restoredState.termDurations || this.state.termDurations || this.getDefaultTermDurations()
+                };
+                await this.saveState();
+                this.showDashboard();
+                this.showToast('Backup restored successfully!');
+              }
+            );
+          } catch {
+            this.showToast('Could not read JSON backup file.', 'error');
+          } finally {
+            event.target.value = '';
+          }
+        };
+        reader.readAsText(file);
+      },
+
+      /**
+       * ==========================================================================
+       * GOOGLE SHEETS CONFLICT-SAFE CLOUD SYNC
+       * ==========================================================================
+       */
+      openSyncModal() {
+        document.getElementById('sheets-webhook-url').value = this.state.webhookUrl || '';
+        document.getElementById('last-global-sync-label').textContent = this.state.lastGlobalSync
+          ? `Last global sync: ${new Date(this.state.lastGlobalSync).toLocaleString()}`
+          : 'Last global sync: Never';
+        this.openModal('sync-modal');
+      },
+
+      async saveWebhookUrl() {
+        const url = document.getElementById('sheets-webhook-url').value.trim();
+        this.state.webhookUrl = url;
+        await this.saveState();
+        this.showToast('Google Apps Script URL saved');
+      },
+
+      copyAppsScriptCode() {
+        const code = document.getElementById('apps-script-snippet').textContent;
+        const textarea = document.createElement('textarea');
+        textarea.value = code;
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+        this.showToast('Copied Google Apps Script code to clipboard');
+      },
+
+      async pushClassToGoogleSheets(cls) {
+        if (!navigator.onLine) {
+          throw new Error('You are currently offline. Connect to the internet to sync.');
+        }
+        if (!this.state.webhookUrl) {
+          throw new Error('No Google Sheets Web App URL configured.');
+        }
+
+        const syncId = this.uid();
+        const syncedAt = new Date().toISOString();
+        const payload = {
+          syncId,
+          syncedAt,
+          termSystem: 'Term 1-3',
+          classData: cls
+        };
+
+        // Use text/plain to avoid CORS preflight failures on Google Apps Script Web Apps
+        const response = await fetch(this.state.webhookUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status} from Google Sheets endpoint`);
+        }
+
+        cls.lastSyncedAt = syncedAt;
+        return syncedAt;
+      },
+
+      async syncSingleClass() {
+        const cls = this.getActiveClass();
+        if (!cls) return;
+
+        if (!this.state.webhookUrl) {
+          this.openSyncModal();
+          this.showToast('Please paste your Google Apps Script Web App URL first.', 'warning');
+          return;
+        }
+
+        try {
+          this.showToast(`Syncing ${cls.name}...`, 'info');
+          const ts = await this.pushClassToGoogleSheets(cls);
+          await this.saveState();
+          document.getElementById('active-class-sync-status').textContent = `Last synced: ${new Date(ts).toLocaleString()}`;
+          this.showToast(`${cls.name} synced to Google Sheets!`);
+        } catch (err) {
+          this.showToast(err.message || 'Sync failed', 'error');
+        }
+      },
+
+      async syncAllClasses() {
+        if (!this.state.webhookUrl) {
+          this.openSyncModal();
+          this.showToast('Please configure your Google Apps Script Web App URL first.', 'warning');
+          return;
+        }
+        if (this.state.classes.length === 0) {
+          this.showToast('No classes to sync.', 'info');
+          return;
+        }
+
+        try {
+          this.showToast(`Syncing ${this.state.classes.length} class(es)...`, 'info');
+          for (const cls of this.state.classes) {
+            await this.pushClassToGoogleSheets(cls);
+          }
+          this.state.lastGlobalSync = new Date().toISOString();
+          await this.saveState();
+          this.renderDashboard();
+          const label = document.getElementById('last-global-sync-label');
+          if (label) label.textContent = `Last global sync: ${new Date(this.state.lastGlobalSync).toLocaleString()}`;
+          this.showToast('All classes synced to Google Sheets!');
+        } catch (err) {
+          this.showToast(err.message || 'Sync failed', 'error');
+        }
+      }
+    };
+
+    window.addEventListener('DOMContentLoaded', () => app.init());
+  </script>
 </body>
 </html>
