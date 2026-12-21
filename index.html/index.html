@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Classroom Attendance & Gradebook (DepEd Term 1–3)</title>
+  <title>Classroom Attendance & Gradebook (Term 1–3)</title>
   <meta name="theme-color" content="#1e3a8a" />
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -13,7 +13,6 @@
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
     body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; color: #0f172a; }
     .tabular-nums { font-variant-numeric: tabular-nums; }
-    /* Custom scrollbar for wide gradebook/display tables */
     ::-webkit-scrollbar { width: 8px; height: 8px; }
     ::-webkit-scrollbar-track { background: #e2e8f0; border-radius: 4px; }
     ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 4px; }
@@ -69,7 +68,6 @@
 
     <!-- ==================== VIEW 1: MAIN DASHBOARD ==================== -->
     <section id="mainView" class="space-y-6">
-      <!-- Term Overview Banner -->
       <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500">Academic Calendar (Term 1 – Term 3)</h2>
@@ -132,7 +130,6 @@
             </button>
           </div>
 
-          <!-- 3. GOOGLE SHEETS SYNC -->
           <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-3">
             <h2 class="text-lg font-bold text-slate-800">3. Google Sheets Sync</h2>
             <p class="text-xs text-slate-500">Saved locally on your device even with no signal. Paste your Google Apps Script Web App URL below to sync when online.</p>
@@ -148,7 +145,6 @@
 
     <!-- ==================== VIEW 2: CLASSROOM WORKSPACE ==================== -->
     <section id="classView" class="hidden space-y-5">
-      <!-- Top Bar -->
       <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3 no-print">
         <div class="flex items-center gap-3">
           <button onclick="showMainView()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold px-3 py-2 rounded-lg text-sm transition">
@@ -176,7 +172,7 @@
           📋 Attendance
         </button>
         <button id="tabBtnGrades" onclick="switchClassTab('grades')" class="px-4 py-2 rounded-lg text-sm font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50">
-          📊 Grades & DepEd Transmutation (Term 1–3)
+          📊 Grades (Actual Scores & Max Pts)
         </button>
         <button id="tabBtnDisplay" onclick="switchClassTab('display')" class="px-4 py-2 rounded-lg text-sm font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50">
           🖨️ Display & Copy (Word / Excel)
@@ -221,14 +217,12 @@
             </div>
           </div>
 
-          <!-- Recorded Dates Pills -->
           <div>
             <span class="text-[11px] font-bold uppercase text-slate-400 block mb-1">Recorded School Days (Click to load):</span>
             <div id="recordedDatesPills" class="flex flex-wrap gap-1.5"></div>
           </div>
         </div>
 
-        <!-- Attendance Table -->
         <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
           <table class="w-full text-sm text-left border-collapse">
             <thead class="bg-slate-800 text-white text-xs uppercase">
@@ -250,9 +244,8 @@
         </div>
       </div>
 
-      <!-- ==================== TAB B: GRADES (TERM 1–3) ==================== -->
+      <!-- ==================== TAB B: GRADES (ACTUAL SCORES & MAX PTS, NO TRANSMUTATION) ==================== -->
       <div id="tabGrades" class="hidden space-y-5">
-        <!-- Term Switcher -->
         <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
           <div class="flex flex-wrap gap-2">
             <button id="termTab1" onclick="selectGradeTerm(1)" class="px-4 py-2 rounded-lg text-sm font-bold bg-blue-700 text-white">
@@ -265,78 +258,42 @@
               Term 3 <span id="termTabRange3" class="block text-[10px] font-normal opacity-80"></span>
             </button>
             <button id="termTabFinal" onclick="selectGradeTerm('FINAL')" class="px-4 py-2 rounded-lg text-sm font-bold bg-slate-100 text-slate-700">
-              🏆 Final Rating (Term 1–3)
+              📋 Term 1–3 Total Summary
             </button>
           </div>
-          <button onclick="autoFillDepEdWeights()" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-semibold px-3 py-2 rounded-lg">
-            ⚡ Auto-Fill Weights for Grade & Subject
-          </button>
+          <span class="text-xs font-semibold text-slate-600 bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200">
+            Actual Scores Only (No Transmutation)
+          </span>
         </div>
 
-        <!-- Term Editor (Shown for Term 1, 2, 3) -->
+        <!-- Term Editor -->
         <div id="termEditorSection" class="space-y-5">
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            <!-- Component Weights -->
-            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 space-y-3">
-              <div class="flex items-center justify-between">
-                <h3 class="font-bold text-slate-800 text-sm">Component Weights</h3>
-                <span id="weightTotalBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">Total: 100%</span>
+          <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 space-y-3">
+            <h3 class="font-bold text-slate-800 text-sm">Add Grade Item (Term <span id="addGradeTermNum">1</span>)</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
+              <div>
+                <label class="font-semibold text-slate-600">Category</label>
+                <select id="newItemCategory" class="mt-1 w-full border border-slate-300 rounded-lg px-2.5 py-2 font-medium bg-white">
+                  <option value="ww">Written Works</option>
+                  <option value="oral">Oral</option>
+                  <option value="pt">PT</option>
+                  <option value="summative">Summative</option>
+                  <option value="exam">Exam</option>
+                </select>
               </div>
-              <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
-                <div>
-                  <label class="font-semibold text-slate-600">Written Works (%)</label>
-                  <input id="w_ww" type="number" min="0" max="100" onchange="updateWeights()" class="mt-1 w-full border border-slate-300 rounded-lg px-2.5 py-1.5 font-semibold" />
-                </div>
-                <div>
-                  <label class="font-semibold text-slate-600">Oral (%)</label>
-                  <input id="w_oral" type="number" min="0" max="100" onchange="updateWeights()" class="mt-1 w-full border border-slate-300 rounded-lg px-2.5 py-1.5 font-semibold" />
-                </div>
-                <div>
-                  <label class="font-semibold text-slate-600">Performance Task (%)</label>
-                  <input id="w_pt" type="number" min="0" max="100" onchange="updateWeights()" class="mt-1 w-full border border-slate-300 rounded-lg px-2.5 py-1.5 font-semibold" />
-                </div>
-                <div>
-                  <label class="font-semibold text-slate-600">Summative 1 (%)</label>
-                  <input id="w_sum1" type="number" min="0" max="100" onchange="updateWeights()" class="mt-1 w-full border border-slate-300 rounded-lg px-2.5 py-1.5 font-semibold" />
-                </div>
-                <div>
-                  <label class="font-semibold text-slate-600">Summative 2 (%)</label>
-                  <input id="w_sum2" type="number" min="0" max="100" onchange="updateWeights()" class="mt-1 w-full border border-slate-300 rounded-lg px-2.5 py-1.5 font-semibold" />
-                </div>
-                <div>
-                  <label class="font-semibold text-slate-600">Exam (%)</label>
-                  <input id="w_exam" type="number" min="0" max="100" onchange="updateWeights()" class="mt-1 w-full border border-slate-300 rounded-lg px-2.5 py-1.5 font-semibold" />
-                </div>
+              <div>
+                <label class="font-semibold text-slate-600">Title / Label</label>
+                <input id="newItemTitle" type="text" placeholder="e.g. Quiz 1 / Recitation" class="mt-1 w-full border border-slate-300 rounded-lg px-2.5 py-2" />
               </div>
-            </div>
-
-            <!-- Add Grade Item -->
-            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 space-y-3">
-              <h3 class="font-bold text-slate-800 text-sm">Add Grade Item (Term <span id="addGradeTermNum">1</span>)</h3>
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-                <div>
-                  <label class="font-semibold text-slate-600">Category</label>
-                  <select id="newItemCategory" class="mt-1 w-full border border-slate-300 rounded-lg px-2.5 py-1.5 font-medium">
-                    <option value="ww">Written Works</option>
-                    <option value="oral">Oral</option>
-                    <option value="pt">Performance Task</option>
-                    <option value="sum1">Summative 1</option>
-                    <option value="sum2">Summative 2</option>
-                    <option value="exam">Exam</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="font-semibold text-slate-600">Title / Label</label>
-                  <input id="newItemTitle" type="text" placeholder="e.g. Quiz 1" class="mt-1 w-full border border-slate-300 rounded-lg px-2.5 py-1.5" />
-                </div>
-                <div>
-                  <label class="font-semibold text-slate-600">Highest Possible Score</label>
-                  <input id="newItemHps" type="number" min="1" value="20" class="mt-1 w-full border border-slate-300 rounded-lg px-2.5 py-1.5 font-semibold" />
-                </div>
+              <div>
+                <label class="font-semibold text-slate-600">Max Points (HPS)</label>
+                <input id="newItemHps" type="number" min="1" step="0.5" value="20" class="mt-1 w-full border border-slate-300 rounded-lg px-2.5 py-2 font-semibold" />
               </div>
-              <button onclick="addGradeItem()" class="w-full bg-blue-700 hover:bg-blue-800 text-white font-semibold py-2 rounded-lg text-xs sm:text-sm transition">
-                + Add Grade Item
-              </button>
+              <div class="flex items-end">
+                <button onclick="addGradeItem()" class="w-full bg-blue-700 hover:bg-blue-800 text-white font-semibold py-2 rounded-lg text-xs sm:text-sm transition">
+                  + Add Grade Item
+                </button>
+              </div>
             </div>
           </div>
 
@@ -349,7 +306,7 @@
           </div>
         </div>
 
-        <!-- Final Summary Table (Term 1, Term 2, Term 3 Average) -->
+        <!-- Term 1–3 Total Summary (Actual Score / Max Pts) -->
         <div id="finalSummarySection" class="hidden bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
           <table class="w-full text-sm text-left border-collapse">
             <thead class="bg-slate-800 text-white text-xs uppercase">
@@ -357,12 +314,10 @@
                 <th class="px-3 py-3 w-10">#</th>
                 <th class="px-3 py-3">Learner's Name</th>
                 <th class="px-3 py-3 text-center">Sex</th>
-                <th class="px-3 py-3 text-center">Term 1</th>
-                <th class="px-3 py-3 text-center">Term 2</th>
-                <th class="px-3 py-3 text-center">Term 3</th>
-                <th class="px-3 py-3 text-center bg-blue-900">Final Rating</th>
-                <th class="px-3 py-3 text-center">Descriptor</th>
-                <th class="px-3 py-3 text-center">Remarks</th>
+                <th class="px-3 py-3 text-center">Term 1 (Score / Max)</th>
+                <th class="px-3 py-3 text-center">Term 2 (Score / Max)</th>
+                <th class="px-3 py-3 text-center">Term 3 (Score / Max)</th>
+                <th class="px-3 py-3 text-center bg-blue-900">Overall Total (Score / Max)</th>
               </tr>
             </thead>
             <tbody id="finalSummaryBody" class="divide-y divide-slate-200"></tbody>
@@ -379,13 +334,13 @@
               <select id="displayModeSelect" onchange="renderDisplayCopyView()" class="mt-0.5 border border-slate-300 rounded-lg px-3 py-1.5 text-sm font-semibold">
                 <option value="BOTH">Both (Attendance + Grades)</option>
                 <option value="ATTENDANCE">Attendance Sheet Only</option>
-                <option value="GRADES">Gradebook Only</option>
+                <option value="GRADES">Grades Only</option>
               </select>
             </div>
             <div>
               <label class="block text-[11px] font-bold uppercase text-slate-500">Period / Term</label>
               <select id="displayTermSelect" onchange="renderDisplayCopyView()" class="mt-0.5 border border-slate-300 rounded-lg px-3 py-1.5 text-sm font-semibold">
-                <option value="FINAL">All Terms Summary (Term 1–3 + Final)</option>
+                <option value="FINAL">All Terms Summary (Term 1–3 Totals)</option>
                 <option value="1">Term 1 Detailed</option>
                 <option value="2">Term 2 Detailed</option>
                 <option value="3">Term 3 Detailed</option>
@@ -409,14 +364,12 @@
           </div>
         </div>
 
-        <!-- Clean Document Preview Area -->
         <div id="allCopyContainer" class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 space-y-8 overflow-x-auto print-area"></div>
       </div>
 
       <!-- ==================== TAB D: ROSTER & IMPORT ==================== -->
       <div id="tabRoster" class="hidden space-y-5">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-          <!-- Add Single Student -->
           <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 space-y-3">
             <h3 class="font-bold text-slate-800 text-sm">Add Single Learner</h3>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
@@ -432,7 +385,6 @@
             </button>
           </div>
 
-          <!-- Bulk Upload .xlsx / .csv -->
           <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 space-y-3">
             <h3 class="font-bold text-slate-800 text-sm">Bulk Import Roster (.xlsx / .csv)</h3>
             <p class="text-xs text-slate-500">Supports SF1 exports or custom sheets with columns: <b>LRN</b>, <b>Student Name</b>, and <b>Sex</b> (M/F).</p>
@@ -448,7 +400,6 @@
           </div>
         </div>
 
-        <!-- Current Roster List -->
         <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
           <table class="w-full text-sm text-left border-collapse">
             <thead class="bg-slate-800 text-white text-xs uppercase">
@@ -556,8 +507,7 @@
 
   <!-- ==================== APPLICATION LOGIC ==================== -->
   <script>
-    // ---------- INDEXEDDB + LOCALSTORAGE FALLBACK ----------
-    const DB_NAME = 'AttGradDB_v2';
+    const DB_NAME = 'AttGradDB_v3_actual';
     const STORE_NAME = 'appState';
     let appState = {
       classrooms: [],
@@ -582,6 +532,16 @@
 
     let activeClassId = null;
     let activeGradeTerm = 1; // 1, 2, 3, or 'FINAL'
+
+    const CATEGORY_LABELS = {
+      ww: 'Written Works',
+      oral: 'Oral',
+      pt: 'PT',
+      summative: 'Summative',
+      exam: 'Exam'
+    };
+
+    const CATEGORY_ORDER = ['ww', 'oral', 'pt', 'summative', 'exam'];
 
     function openDB() {
       return new Promise((resolve, reject) => {
@@ -621,9 +581,7 @@
     }
 
     async function saveAppState() {
-      try {
-        localStorage.setItem(DB_NAME, JSON.stringify(appState));
-      } catch (_) {}
+      try { localStorage.setItem(DB_NAME, JSON.stringify(appState)); } catch (_) {}
       try {
         const db = await openDB();
         await new Promise((resolve, reject) => {
@@ -637,7 +595,6 @@
       }
     }
 
-    // ---------- DATE FORMATTING (MM/DD/YY) ----------
     function toMMDDYY(isoDate) {
       if (!isoDate || !isoDate.includes('-')) return isoDate || '';
       const [y, m, d] = isoDate.split('-');
@@ -672,50 +629,6 @@
       return true;
     }
 
-    // ---------- DEPED ORDER NO. 8, S. 2015 TRANSMUTATION ----------
-    function transmuteDepEdGrade(initialGrade) {
-      if (initialGrade === null || isNaN(initialGrade)) return null;
-      const g = Math.min(100, Math.max(0, Number(initialGrade)));
-      if (g === 100) return 100;
-      if (g >= 98.40) return 99;
-      if (g >= 96.80) return 98;
-      if (g >= 95.20) return 97;
-      if (g >= 93.60) return 96;
-      if (g >= 92.00) return 95;
-      if (g >= 90.40) return 94;
-      if (g >= 88.80) return 93;
-      if (g >= 87.20) return 92;
-      if (g >= 85.60) return 91;
-      if (g >= 84.00) return 90;
-      if (g >= 82.40) return 89;
-      if (g >= 80.80) return 88;
-      if (g >= 79.20) return 87;
-      if (g >= 77.60) return 86;
-      if (g >= 76.00) return 85;
-      if (g >= 74.40) return 84;
-      if (g >= 72.80) return 83;
-      if (g >= 71.20) return 82;
-      if (g >= 69.60) return 81;
-      if (g >= 68.00) return 80;
-      if (g >= 66.40) return 79;
-      if (g >= 64.80) return 78;
-      if (g >= 63.20) return 77;
-      if (g >= 61.60) return 76;
-      if (g >= 60.00) return 75;
-      // Below 60 scales proportionally from 60 to 74 (every 4 points = +1)
-      return Math.min(74, Math.max(60, Math.floor(60 + (g / 4))));
-    }
-
-    function getDescriptor(transmuted) {
-      if (transmuted === null) return '—';
-      if (transmuted >= 90) return 'Outstanding';
-      if (transmuted >= 85) return 'Very Satisfactory';
-      if (transmuted >= 80) return 'Satisfactory';
-      if (transmuted >= 75) return 'Fairly Satisfactory';
-      return 'Did Not Meet Expectations';
-    }
-
-    // ---------- HELPERS ----------
     function showToast(msg) {
       const el = document.getElementById('toast');
       el.textContent = msg;
@@ -729,10 +642,7 @@
     }
 
     function createEmptyTermData() {
-      return {
-        weights: { ww: 20, oral: 10, pt: 40, sum1: 10, sum2: 10, exam: 10 },
-        items: [] // { id, category, title, hps, scores: { studentId: number } }
-      };
+      return { items: [] }; // { id, category: 'ww'|'oral'|'pt'|'summative'|'exam', title, hps, scores: { studentId: number } }
     }
 
     function sortStudents(students) {
@@ -744,9 +654,12 @@
       });
     }
 
-    // ---------- MAIN DASHBOARD RENDER ----------
+    function formatNum(n) {
+      return Number.isInteger(n) ? String(n) : n.toFixed(1);
+    }
+
+    // ---------- MAIN DASHBOARD ----------
     function renderMainDashboard() {
-      // Term summary line
       const tLine = [1, 2, 3].map(t => {
         const d = appState.termDurations[t] || {};
         const range = (d.start || d.end) ? `${toMMDDYY(d.start) || '?'} – ${toMMDDYY(d.end) || '?'}` : 'Not set';
@@ -808,22 +721,17 @@
         return;
       }
 
-      const newCls = {
+      appState.classrooms.push({
         id: 'cls_' + Date.now(),
         grade,
         section: section || 'Section A',
         subject,
         students: [],
-        attendance: {}, // { 'YYYY-MM-DD': { studentId: 'P'|'A'|'L'|'E' } }
-        terms: {
-          1: createEmptyTermData(),
-          2: createEmptyTermData(),
-          3: createEmptyTermData()
-        },
+        attendance: {},
+        terms: { 1: createEmptyTermData(), 2: createEmptyTermData(), 3: createEmptyTermData() },
         updatedAt: new Date().toISOString()
-      };
+      });
 
-      appState.classrooms.push(newCls);
       await saveAppState();
       document.getElementById('newSection').value = '';
       document.getElementById('customSubjectInput').value = '';
@@ -861,7 +769,6 @@
       activeClassId = id;
       const cls = getActiveClass();
       if (!cls) return;
-      // Ensure terms 1-3 exist
       if (!cls.terms) cls.terms = { 1: createEmptyTermData(), 2: createEmptyTermData(), 3: createEmptyTermData() };
       [1, 2, 3].forEach(t => { if (!cls.terms[t]) cls.terms[t] = createEmptyTermData(); });
 
@@ -883,8 +790,7 @@
     }
 
     function switchClassTab(tab) {
-      const tabs = ['attendance', 'grades', 'display', 'roster'];
-      tabs.forEach(t => {
+      ['attendance', 'grades', 'display', 'roster'].forEach(t => {
         const panel = document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1));
         const btn = document.getElementById('tabBtn' + t.charAt(0).toUpperCase() + t.slice(1));
         const active = t === tab;
@@ -900,15 +806,14 @@
       if (tab === 'roster') renderRosterTable();
     }
 
-    // ---------- ATTENDANCE LOGIC ----------
+    // ---------- ATTENDANCE ----------
     function onAttendanceDateChange() {
       const iso = document.getElementById('attendanceDateInput').value || todayISO();
       document.getElementById('attendanceDateInput').value = iso;
       const formatted = toMMDDYY(iso);
       document.getElementById('formattedActiveDateBadge').textContent = formatted;
       document.getElementById('tableDateHeader').textContent = formatted;
-      const detectedTerm = detectTermForDate(iso);
-      document.getElementById('detectedTermBadge').textContent = `Term ${detectedTerm}`;
+      document.getElementById('detectedTermBadge').textContent = `Term ${detectTermForDate(iso)}`;
       renderAttendanceTable();
     }
 
@@ -918,7 +823,6 @@
       const iso = document.getElementById('attendanceDateInput').value || todayISO();
       const filterVal = document.getElementById('attendanceTermFilter').value;
 
-      // Render recorded dates pills
       const allDates = Object.keys(cls.attendance || {}).sort();
       const pillsEl = document.getElementById('recordedDatesPills');
       if (allDates.length === 0) {
@@ -935,7 +839,6 @@
 
       const students = sortStudents(cls.students || []);
       const tbody = document.getElementById('attendanceTableBody');
-
       if (students.length === 0) {
         tbody.innerHTML = `<tr><td colspan="10" class="px-4 py-8 text-center text-slate-500">No learners in this class yet. Go to <b>Roster & Excel Import</b> to add learners.</td></tr>`;
         return;
@@ -1050,14 +953,12 @@
       const name = document.getElementById('singleName').value.trim();
       const sex = document.getElementById('singleSex').value;
       if (!name) {
-        showToast('Please enter the learner\'s name.');
+        showToast("Please enter the learner's name.");
         return;
       }
       cls.students.push({
         id: 'stu_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-        lrn,
-        name,
-        sex
+        lrn, name, sex
       });
       cls.updatedAt = new Date().toISOString();
       await saveAppState();
@@ -1076,18 +977,12 @@
       if (!confirm(`Remove "${st.name}" from this class?\n\nTheir attendance and Term 1–3 scores in this class will also be removed.`)) return;
 
       cls.students = cls.students.filter(s => s.id !== studentId);
-      // Clean up attendance
       if (cls.attendance) {
-        Object.keys(cls.attendance).forEach(dateKey => {
-          delete cls.attendance[dateKey][studentId];
-        });
+        Object.keys(cls.attendance).forEach(dateKey => { delete cls.attendance[dateKey][studentId]; });
       }
-      // Clean up Term 1–3 scores
       [1, 2, 3].forEach(t => {
         if (cls.terms && cls.terms[t] && cls.terms[t].items) {
-          cls.terms[t].items.forEach(item => {
-            if (item.scores) delete item.scores[studentId];
-          });
+          cls.terms[t].items.forEach(item => { if (item.scores) delete item.scores[studentId]; });
         }
       });
 
@@ -1100,7 +995,6 @@
       showToast(`Removed ${st.name}`);
     }
 
-    // ---------- EXCEL / CSV ROSTER IMPORT & TEMPLATE ----------
     function downloadRosterTemplate() {
       const ws = XLSX.utils.aoa_to_sheet([
         ['LRN', 'Student Name', 'Sex'],
@@ -1116,37 +1010,28 @@
       const file = event.target.files[0];
       const cls = getActiveClass();
       if (!file || !cls) return;
-
       try {
         const data = await file.arrayBuffer();
         const wb = XLSX.read(data, { type: 'array' });
         const sheet = wb.Sheets[wb.SheetNames[0]];
         const rows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
-
         let added = 0;
         rows.forEach((row, idx) => {
-          // Forgiving header lookup
           const keys = Object.keys(row);
           const nameKey = keys.find(k => /name|learner|student/i.test(k));
           const sexKey = keys.find(k => /sex|gender/i.test(k));
           const lrnKey = keys.find(k => /lrn|id/i.test(k));
-
           const rawName = nameKey ? String(row[nameKey]).trim() : '';
           if (!rawName || /^(male|female|total|learner)/i.test(rawName)) return;
-
           const rawSex = sexKey ? String(row[sexKey]).trim().toUpperCase() : 'M';
           const sex = rawSex.startsWith('F') ? 'F' : 'M';
           const lrn = lrnKey ? String(row[lrnKey]).trim() : '';
-
           cls.students.push({
             id: 'stu_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 5),
-            lrn,
-            name: rawName,
-            sex
+            lrn, name: rawName, sex
           });
           added++;
         });
-
         cls.updatedAt = new Date().toISOString();
         await saveAppState();
         updateClassHeader();
@@ -1159,21 +1044,18 @@
       event.target.value = '';
     }
 
-    // ---------- GRADEBOOK (TERM 1–3) ----------
+    // ---------- GRADES (ACTUAL SCORE & MAX PT ONLY) ----------
     function selectGradeTerm(term) {
       activeGradeTerm = term;
-      // Update term tab button styles & ranges
       [1, 2, 3].forEach(t => {
         const d = appState.termDurations[t] || {};
         const rangeText = (d.start || d.end) ? `${toMMDDYY(d.start) || '?'}–${toMMDDYY(d.end) || '?'}` : '';
         document.getElementById(`termTabRange${t}`).textContent = rangeText;
-        const btn = document.getElementById(`termTab${t}`);
-        btn.className = (term === t)
+        document.getElementById(`termTab${t}`).className = (term === t)
           ? 'px-4 py-2 rounded-lg text-sm font-bold bg-blue-700 text-white'
           : 'px-4 py-2 rounded-lg text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200';
       });
-      const finalBtn = document.getElementById('termTabFinal');
-      finalBtn.className = (term === 'FINAL')
+      document.getElementById('termTabFinal').className = (term === 'FINAL')
         ? 'px-4 py-2 rounded-lg text-sm font-bold bg-blue-700 text-white'
         : 'px-4 py-2 rounded-lg text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200';
 
@@ -1189,66 +1071,31 @@
       }
     }
 
-    function autoFillDepEdWeights() {
-      const cls = getActiveClass();
-      if (!cls || activeGradeTerm === 'FINAL') return;
-      const subj = cls.subject.toLowerCase();
-      let weights = { ww: 20, oral: 10, pt: 40, sum1: 10, sum2: 10, exam: 10 }; // Default Languages/AP/EsP (30% WW/Oral, 50% PT/Sum, 20% Exam)
-      if (/math|science/.test(subj)) {
-        weights = { ww: 25, oral: 15, pt: 30, sum1: 5, sum2: 5, exam: 20 }; // 40% WW/Oral, 40% PT, 20% Exam
-      } else if (/mapeh|tle|epp/.test(subj)) {
-        weights = { ww: 15, oral: 5, pt: 50, sum1: 5, sum2: 5, exam: 20 }; // 20% WW, 60% PT, 20% Exam
-      }
-      cls.terms[activeGradeTerm].weights = weights;
-      saveAppState();
-      renderGradebook();
-      showToast(`Applied DepEd-aligned weights for ${cls.subject}`);
-    }
-
-    async function updateWeights() {
-      const cls = getActiveClass();
-      if (!cls || activeGradeTerm === 'FINAL') return;
-      const w = cls.terms[activeGradeTerm].weights;
-      w.ww = Number(document.getElementById('w_ww').value) || 0;
-      w.oral = Number(document.getElementById('w_oral').value) || 0;
-      w.pt = Number(document.getElementById('w_pt').value) || 0;
-      w.sum1 = Number(document.getElementById('w_sum1').value) || 0;
-      w.sum2 = Number(document.getElementById('w_sum2').value) || 0;
-      w.exam = Number(document.getElementById('w_exam').value) || 0;
-      cls.updatedAt = new Date().toISOString();
-      await saveAppState();
-      renderGradebook();
-    }
-
     async function addGradeItem() {
       const cls = getActiveClass();
       if (!cls || activeGradeTerm === 'FINAL') return;
       const category = document.getElementById('newItemCategory').value;
-      const title = document.getElementById('newItemTitle').value.trim() || category.toUpperCase();
+      const title = document.getElementById('newItemTitle').value.trim() || CATEGORY_LABELS[category];
       const hps = Number(document.getElementById('newItemHps').value);
       if (!hps || hps <= 0) {
-        showToast('Highest Possible Score must be greater than 0.');
+        showToast('Max Points (HPS) must be greater than 0.');
         return;
       }
-
       cls.terms[activeGradeTerm].items.push({
         id: 'itm_' + Date.now(),
-        category,
-        title,
-        hps,
-        scores: {}
+        category, title, hps, scores: {}
       });
       cls.updatedAt = new Date().toISOString();
       await saveAppState();
       document.getElementById('newItemTitle').value = '';
       renderGradebook();
-      showToast(`Added "${title}" (HPS: ${hps})`);
+      showToast(`Added "${title}" (${CATEGORY_LABELS[category]}, Max: ${hps})`);
     }
 
     async function deleteGradeItem(itemId) {
       const cls = getActiveClass();
       if (!cls || activeGradeTerm === 'FINAL') return;
-      if (!confirm('Delete this grade item and all scores entered under it?')) return;
+      if (!confirm('Delete this grade item and all entered scores?')) return;
       cls.terms[activeGradeTerm].items = cls.terms[activeGradeTerm].items.filter(i => i.id !== itemId);
       cls.updatedAt = new Date().toISOString();
       await saveAppState();
@@ -1263,7 +1110,7 @@
       if (val === '') {
         delete item.scores[studentId];
       } else {
-        const num = Math.min(item.hps, Math.max(0, Number(val)));
+        const num = Math.max(0, Number(val));
         item.scores[studentId] = num;
       }
       cls.updatedAt = new Date().toISOString();
@@ -1271,61 +1118,33 @@
       renderGradebook();
     }
 
-    function computeStudentTermGrades(cls, termNum, studentId) {
-      const tData = cls.terms[termNum];
-      if (!tData) return { initial: null, transmuted: null };
-      const cats = ['ww', 'oral', 'pt', 'sum1', 'sum2', 'exam'];
-      let weightedSum = 0;
-      let activeWeightTotal = 0;
+    function computeTermActualTotals(cls, termNum, studentId) {
+      const items = (cls.terms && cls.terms[termNum] && cls.terms[termNum].items) || [];
+      let totalScore = 0;
+      let totalMax = 0;
+      const byCategory = {};
+      CATEGORY_ORDER.forEach(cat => { byCategory[cat] = { score: 0, max: 0 }; });
 
-      cats.forEach(cat => {
-        const weight = Number(tData.weights[cat]) || 0;
-        const items = tData.items.filter(i => i.category === cat);
-        if (weight > 0 && items.length > 0) {
-          let totalScore = 0;
-          let totalHps = 0;
-          let hasAnyScore = false;
-          items.forEach(itm => {
-            if (itm.scores && itm.scores[studentId] !== undefined && itm.scores[studentId] !== '') {
-              totalScore += Number(itm.scores[studentId]);
-              totalHps += Number(itm.hps);
-              hasAnyScore = true;
-            }
-          });
-          if (hasAnyScore && totalHps > 0) {
-            const ps = (totalScore / totalHps) * 100;
-            weightedSum += (ps * weight) / 100;
-            activeWeightTotal += weight;
-          }
-        }
+      items.forEach(itm => {
+        const maxPt = Number(itm.hps) || 0;
+        totalMax += maxPt;
+        const raw = (itm.scores && itm.scores[studentId] !== undefined && itm.scores[studentId] !== '')
+          ? Number(itm.scores[studentId]) : 0;
+        totalScore += raw;
+
+        if (!byCategory[itm.category]) byCategory[itm.category] = { score: 0, max: 0 };
+        byCategory[itm.category].max += maxPt;
+        byCategory[itm.category].score += raw;
       });
 
-      if (activeWeightTotal === 0) return { initial: null, transmuted: null };
-      // Normalize proportionally if not all categories have items yet
-      const initial = (weightedSum / activeWeightTotal) * 100;
-      const transmuted = transmuteDepEdGrade(initial);
-      return { initial, transmuted };
+      return { totalScore, totalMax, byCategory };
     }
 
     function renderGradebook() {
       const cls = getActiveClass();
       if (!cls || activeGradeTerm === 'FINAL') return;
-      const tData = cls.terms[activeGradeTerm];
-      const w = tData.weights;
-
-      // Sync weight inputs
-      ['ww', 'oral', 'pt', 'sum1', 'sum2', 'exam'].forEach(k => {
-        document.getElementById('w_' + k).value = w[k] ?? 0;
-      });
-      const totalW = (w.ww || 0) + (w.oral || 0) + (w.pt || 0) + (w.sum1 || 0) + (w.sum2 || 0) + (w.exam || 0);
-      const badge = document.getElementById('weightTotalBadge');
-      badge.textContent = `Total: ${totalW}%`;
-      badge.className = totalW === 100
-        ? 'text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800'
-        : 'text-xs font-bold px-2.5 py-1 rounded-full bg-rose-100 text-rose-800';
-
-      const catLabels = { ww: 'WW', oral: 'ORAL', pt: 'PT', sum1: 'SUM1', sum2: 'SUM2', exam: 'EXAM' };
-      const items = tData.items || [];
+      const items = (cls.terms[activeGradeTerm] && cls.terms[activeGradeTerm].items) || [];
+      const activeCategories = CATEGORY_ORDER.filter(cat => items.some(i => i.category === cat));
 
       const thead = document.getElementById('gradebookHead');
       thead.innerHTML = `
@@ -1334,26 +1153,31 @@
           <th class="px-3 py-3 min-w-[190px]">Learner's Name</th>
           <th class="px-2 py-3 text-center w-12">Sex</th>
           ${items.map(itm => `
-            <th class="px-2 py-2 text-center min-w-[90px] border-l border-slate-700">
-              <div class="text-[10px] text-blue-300 font-bold">${catLabels[itm.category]}</div>
-              <div class="font-semibold truncate max-w-[95px]" title="${itm.title}">${itm.title}</div>
-              <div class="text-[10px] text-slate-300">HPS: ${itm.hps} <button onclick="deleteGradeItem('${itm.id}')" class="text-rose-400 hover:text-rose-200 ml-1" title="Delete item">✕</button></div>
+            <th class="px-2 py-2 text-center min-w-[105px] border-l border-slate-700">
+              <div class="text-[10px] text-blue-300 font-bold uppercase">${CATEGORY_LABELS[itm.category] || itm.category}</div>
+              <div class="font-semibold truncate max-w-[110px]" title="${itm.title}">${itm.title}</div>
+              <div class="text-[10px] text-slate-300">Max: ${formatNum(Number(itm.hps))} pts <button onclick="deleteGradeItem('${itm.id}')" class="text-rose-400 hover:text-rose-200 ml-1" title="Delete item">✕</button></div>
             </th>
           `).join('')}
-          <th class="px-3 py-3 text-center bg-slate-900 border-l border-slate-700">Initial</th>
-          <th class="px-3 py-3 text-center bg-blue-900">Term ${activeGradeTerm} Grade</th>
+          ${activeCategories.map(cat => `
+            <th class="px-2 py-2 text-center bg-slate-900 border-l border-slate-700 min-w-[95px]">
+              <div class="text-[10px] uppercase text-emerald-300">${CATEGORY_LABELS[cat]}</div>
+              <div class="text-[10px] text-slate-300">Score / Max</div>
+            </th>
+          `).join('')}
+          <th class="px-3 py-3 text-center bg-blue-900 border-l border-slate-700 min-w-[115px]">Term ${activeGradeTerm} Total<br/><span class="text-[10px] font-normal">Score / Max</span></th>
           <th class="px-2 py-3 text-center w-10">Del</th>
         </tr>`;
 
       const students = sortStudents(cls.students || []);
       const tbody = document.getElementById('gradebookBody');
       if (students.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="${6 + items.length}" class="px-4 py-8 text-center text-slate-500">Add learners in the Roster tab to enter scores.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="${5 + items.length + activeCategories.length}" class="px-4 py-8 text-center text-slate-500">Add learners in the Roster tab to enter scores.</td></tr>`;
         return;
       }
 
       tbody.innerHTML = students.map((st, idx) => {
-        const { initial, transmuted } = computeStudentTermGrades(cls, activeGradeTerm, st.id);
+        const { totalScore, totalMax, byCategory } = computeTermActualTotals(cls, activeGradeTerm, st.id);
         return `
           <tr class="hover:bg-slate-50">
             <td class="px-3 py-2 text-slate-500 tabular-nums">${idx + 1}</td>
@@ -1361,18 +1185,23 @@
             <td class="px-2 py-2 text-center font-bold ${st.sex === 'F' ? 'text-pink-700' : 'text-blue-700'}">${st.sex}</td>
             ${items.map(itm => {
               const val = (itm.scores && itm.scores[st.id] !== undefined) ? itm.scores[st.id] : '';
+              const overMax = val !== '' && Number(val) > Number(itm.hps);
               return `
                 <td class="px-1.5 py-1.5 text-center border-l border-slate-100">
-                  <input type="number" min="0" max="${itm.hps}" step="0.5" value="${val}"
-                    onchange="updateScore('${itm.id}', '${st.id}', this.value)"
-                    class="w-16 text-center border border-slate-300 rounded px-1 py-1 text-xs font-semibold tabular-nums focus:ring-2 focus:ring-blue-500 outline-none" />
+                  <div class="inline-flex items-center gap-1">
+                    <input type="number" min="0" step="0.5" value="${val}"
+                      onchange="updateScore('${itm.id}', '${st.id}', this.value)"
+                      class="w-14 text-center border ${overMax ? 'border-rose-500 bg-rose-50 text-rose-700' : 'border-slate-300'} rounded px-1 py-1 text-xs font-semibold tabular-nums focus:ring-2 focus:ring-blue-500 outline-none" />
+                    <span class="text-[10px] text-slate-500 tabular-nums">/${formatNum(Number(itm.hps))}</span>
+                  </div>
                 </td>`;
             }).join('')}
-            <td class="px-3 py-2 text-center tabular-nums font-semibold bg-slate-50 border-l border-slate-200">
-              ${initial !== null ? initial.toFixed(2) : '—'}
-            </td>
-            <td class="px-3 py-2 text-center tabular-nums font-bold text-sm ${transmuted !== null && transmuted < 75 ? 'text-rose-600 bg-rose-50' : 'text-blue-900 bg-blue-50'}">
-              ${transmuted !== null ? transmuted : '—'}
+            ${activeCategories.map(cat => {
+              const c = byCategory[cat] || { score: 0, max: 0 };
+              return `<td class="px-2 py-2 text-center tabular-nums font-semibold bg-slate-50 border-l border-slate-200">${formatNum(c.score)} / ${formatNum(c.max)}</td>`;
+            }).join('')}
+            <td class="px-3 py-2 text-center tabular-nums font-bold text-blue-950 bg-blue-50 border-l border-slate-200">
+              ${formatNum(totalScore)} / ${formatNum(totalMax)}
             </td>
             <td class="px-2 py-2 text-center">
               <button onclick="deleteStudent('${st.id}')" title="Remove Learner" class="text-slate-400 hover:text-rose-600">🗑️</button>
@@ -1387,29 +1216,26 @@
       const students = sortStudents(cls.students || []);
       const tbody = document.getElementById('finalSummaryBody');
       if (students.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="9" class="px-4 py-8 text-center text-slate-500">No learners in this class.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" class="px-4 py-8 text-center text-slate-500">No learners in this class.</td></tr>`;
         return;
       }
 
       tbody.innerHTML = students.map((st, idx) => {
-        const g1 = computeStudentTermGrades(cls, 1, st.id).transmuted;
-        const g2 = computeStudentTermGrades(cls, 2, st.id).transmuted;
-        const g3 = computeStudentTermGrades(cls, 3, st.id).transmuted;
-        const valid = [g1, g2, g3].filter(v => v !== null);
-        const finalRating = valid.length > 0 ? Math.round(valid.reduce((a, b) => a + b, 0) / valid.length) : null;
-        const remarks = finalRating === null ? '—' : (finalRating >= 75 ? 'PASSED' : 'FAILED');
+        const t1 = computeTermActualTotals(cls, 1, st.id);
+        const t2 = computeTermActualTotals(cls, 2, st.id);
+        const t3 = computeTermActualTotals(cls, 3, st.id);
+        const overallScore = t1.totalScore + t2.totalScore + t3.totalScore;
+        const overallMax = t1.totalMax + t2.totalMax + t3.totalMax;
 
         return `
           <tr class="hover:bg-slate-50">
             <td class="px-3 py-2.5 text-slate-500 tabular-nums">${idx + 1}</td>
             <td class="px-3 py-2.5 font-semibold text-slate-900">${st.name}</td>
             <td class="px-3 py-2.5 text-center font-bold ${st.sex === 'F' ? 'text-pink-700' : 'text-blue-700'}">${st.sex}</td>
-            <td class="px-3 py-2.5 text-center tabular-nums font-semibold">${g1 ?? '—'}</td>
-            <td class="px-3 py-2.5 text-center tabular-nums font-semibold">${g2 ?? '—'}</td>
-            <td class="px-3 py-2.5 text-center tabular-nums font-semibold">${g3 ?? '—'}</td>
-            <td class="px-3 py-2.5 text-center tabular-nums font-bold text-blue-950 bg-blue-50">${finalRating ?? '—'}</td>
-            <td class="px-3 py-2.5 text-center text-xs font-medium text-slate-700">${getDescriptor(finalRating)}</td>
-            <td class="px-3 py-2.5 text-center font-bold text-xs ${remarks === 'PASSED' ? 'text-emerald-700' : (remarks === 'FAILED' ? 'text-rose-600' : 'text-slate-400')}">${remarks}</td>
+            <td class="px-3 py-2.5 text-center tabular-nums font-semibold">${formatNum(t1.totalScore)} / ${formatNum(t1.totalMax)}</td>
+            <td class="px-3 py-2.5 text-center tabular-nums font-semibold">${formatNum(t2.totalScore)} / ${formatNum(t2.totalMax)}</td>
+            <td class="px-3 py-2.5 text-center tabular-nums font-semibold">${formatNum(t3.totalScore)} / ${formatNum(t3.totalMax)}</td>
+            <td class="px-3 py-2.5 text-center tabular-nums font-bold text-blue-950 bg-blue-50">${formatNum(overallScore)} / ${formatNum(overallMax)}</td>
           </tr>`;
       }).join('');
     }
@@ -1437,25 +1263,21 @@
         ? 'Full School Year'
         : `Term ${filterVal} (${toMMDDYY(appState.termDurations[filterVal]?.start) || 'Start'} - ${toMMDDYY(appState.termDurations[filterVal]?.end) || 'End'})`;
 
-      const aoa = [];
-      // DepEd Official Header Block
-      aoa.push(['School Form 2 (SF2) Daily Attendance Report of Learners']);
-      aoa.push(['(This replaces Form 1, Form 2 & STS Form 4 - Absenteeism and Dropout Profile)']);
-      aoa.push([]);
-      aoa.push(['School ID:', info.schoolId || '', '', 'School Year:', info.schoolYear || '2026-2027', '', 'Report for Period:', periodLabel]);
-      aoa.push(['Name of School:', info.schoolName || '', '', 'Grade Level:', cls.grade, '', 'Section:', cls.section]);
-      aoa.push(['Region:', info.region || '', '', 'Division:', info.division || '', '', 'District:', info.district || '', 'Subject:', cls.subject]);
-      aoa.push([]);
-
-      // Table Header
-      const headerRow = ['No.', 'LRN', "LEARNER'S NAME (Last Name, First Name, Middle Name)", 'Sex', ...dateHeaders, 'TOTAL ABSENT', 'TOTAL TARDY', 'TOTAL PRESENT', 'REMARKS'];
-      aoa.push(headerRow);
+      const aoa = [
+        ['School Form 2 (SF2) Daily Attendance Report of Learners'],
+        ['(This replaces Form 1, Form 2 & STS Form 4 - Absenteeism and Dropout Profile)'],
+        [],
+        ['School ID:', info.schoolId || '', '', 'School Year:', info.schoolYear || '2026-2027', '', 'Report for Period:', periodLabel],
+        ['Name of School:', info.schoolName || '', '', 'Grade Level:', cls.grade, '', 'Section:', cls.section],
+        ['Region:', info.region || '', '', 'Division:', info.division || '', '', 'District:', info.district || '', 'Subject:', cls.subject],
+        [],
+        ['No.', 'LRN', "LEARNER'S NAME (Last Name, First Name, Middle Name)", 'Sex', ...dateHeaders, 'TOTAL ABSENT', 'TOTAL TARDY', 'TOTAL PRESENT', 'REMARKS']
+      ];
 
       const symbolMap = { P: '✓', A: 'x', L: 'L', E: 'E' };
       const dailyMalePresent = new Array(dateHeaders.length).fill(0);
       const dailyFemalePresent = new Array(dateHeaders.length).fill(0);
 
-      // Male Rows
       aoa.push(['', '', 'MALE', '', ...new Array(dateHeaders.length + 4).fill('')]);
       males.forEach((st, idx) => {
         let abs = 0, tardy = 0, pres = 0;
@@ -1473,7 +1295,6 @@
       });
       aoa.push(['', '', 'MALE | TOTAL Per Day', '', ...dailyMalePresent, '', '', '', '']);
 
-      // Female Rows
       aoa.push(['', '', 'FEMALE', '', ...new Array(dateHeaders.length + 4).fill('')]);
       females.forEach((st, idx) => {
         let abs = 0, tardy = 0, pres = 0;
@@ -1491,12 +1312,10 @@
       });
       aoa.push(['', '', 'FEMALE | TOTAL Per Day', '', ...dailyFemalePresent, '', '', '', '']);
 
-      // Combined Total Per Day
       const combinedDaily = dailyMalePresent.map((v, i) => v + dailyFemalePresent[i]);
       aoa.push(['', '', 'Combined TOTAL PER DAY', '', ...combinedDaily, '', '', '', '']);
       aoa.push([]);
 
-      // Bottom SF2 Summary & Guidelines
       const schoolDaysCount = dates.length || 1;
       const sumMaleDaily = dailyMalePresent.reduce((a, b) => a + b, 0);
       const sumFemaleDaily = dailyFemalePresent.reduce((a, b) => a + b, 0);
@@ -1549,7 +1368,6 @@
 
       let html = '';
 
-      // 1. ATTENDANCE DISPLAY BLOCK
       if (mode === 'BOTH' || mode === 'ATTENDANCE') {
         const renderGroupRows = (groupList, groupTitle) => {
           if (groupList.length === 0) return '';
@@ -1609,46 +1427,40 @@
           </div>`;
       }
 
-      // 2. GRADES DISPLAY BLOCK
       if (mode === 'BOTH' || mode === 'GRADES') {
         if (termChoice === 'FINAL') {
           html += `
             <div id="gradesCopyBlock">
-              <h3 style="font-size:16px;font-weight:bold;margin-bottom:4px;">SUMMARY OF TERM 1–3 GRADES — ${cls.grade} (${cls.section}) | ${cls.subject}</h3>
-              <p style="font-size:12px;color:#475569;margin-bottom:10px;">DepEd Transmuted Grades (DepEd Order No. 8, s. 2015)</p>
+              <h3 style="font-size:16px;font-weight:bold;margin-bottom:4px;">TERM 1–3 ACTUAL GRADES SUMMARY — ${cls.grade} (${cls.section}) | ${cls.subject}</h3>
+              <p style="font-size:12px;color:#475569;margin-bottom:10px;">Actual Scores / Max Points (No Transmutation)</p>
               <table style="border-collapse:collapse;width:100%;font-size:12px;font-family:Arial,sans-serif;">
                 <thead>
                   <tr style="background:#1e3a8a;color:#ffffff;">
                     <th style="border:1px solid #94a3b8;padding:6px;">#</th>
                     <th style="border:1px solid #94a3b8;padding:6px;text-align:left;">Learner's Name</th>
                     <th style="border:1px solid #94a3b8;padding:6px;">Sex</th>
-                    <th style="border:1px solid #94a3b8;padding:6px;">Term 1</th>
-                    <th style="border:1px solid #94a3b8;padding:6px;">Term 2</th>
-                    <th style="border:1px solid #94a3b8;padding:6px;">Term 3</th>
-                    <th style="border:1px solid #94a3b8;padding:6px;">Final Rating</th>
-                    <th style="border:1px solid #94a3b8;padding:6px;">Descriptor</th>
-                    <th style="border:1px solid #94a3b8;padding:6px;">Remarks</th>
+                    <th style="border:1px solid #94a3b8;padding:6px;">Term 1 (Score/Max)</th>
+                    <th style="border:1px solid #94a3b8;padding:6px;">Term 2 (Score/Max)</th>
+                    <th style="border:1px solid #94a3b8;padding:6px;">Term 3 (Score/Max)</th>
+                    <th style="border:1px solid #94a3b8;padding:6px;">Overall Total (Score/Max)</th>
                   </tr>
                 </thead>
                 <tbody>
                   ${students.map((st, idx) => {
-                    const g1 = computeStudentTermGrades(cls, 1, st.id).transmuted;
-                    const g2 = computeStudentTermGrades(cls, 2, st.id).transmuted;
-                    const g3 = computeStudentTermGrades(cls, 3, st.id).transmuted;
-                    const valid = [g1, g2, g3].filter(v => v !== null);
-                    const finalR = valid.length > 0 ? Math.round(valid.reduce((a, b) => a + b, 0) / valid.length) : null;
-                    const rem = finalR === null ? '—' : (finalR >= 75 ? 'PASSED' : 'FAILED');
+                    const t1 = computeTermActualTotals(cls, 1, st.id);
+                    const t2 = computeTermActualTotals(cls, 2, st.id);
+                    const t3 = computeTermActualTotals(cls, 3, st.id);
+                    const allS = t1.totalScore + t2.totalScore + t3.totalScore;
+                    const allM = t1.totalMax + t2.totalMax + t3.totalMax;
                     return `
                       <tr>
                         <td style="border:1px solid #94a3b8;padding:4px 6px;text-align:center;">${idx + 1}</td>
                         <td style="border:1px solid #94a3b8;padding:4px 8px;font-weight:600;">${st.name}</td>
                         <td style="border:1px solid #94a3b8;padding:4px 6px;text-align:center;">${st.sex}</td>
-                        <td style="border:1px solid #94a3b8;padding:4px 6px;text-align:center;">${g1 ?? '—'}</td>
-                        <td style="border:1px solid #94a3b8;padding:4px 6px;text-align:center;">${g2 ?? '—'}</td>
-                        <td style="border:1px solid #94a3b8;padding:4px 6px;text-align:center;">${g3 ?? '—'}</td>
-                        <td style="border:1px solid #94a3b8;padding:4px 6px;text-align:center;font-weight:bold;background:#eff6ff;">${finalR ?? '—'}</td>
-                        <td style="border:1px solid #94a3b8;padding:4px 6px;text-align:center;">${getDescriptor(finalR)}</td>
-                        <td style="border:1px solid #94a3b8;padding:4px 6px;text-align:center;font-weight:bold;">${rem}</td>
+                        <td style="border:1px solid #94a3b8;padding:4px 6px;text-align:center;">${formatNum(t1.totalScore)} / ${formatNum(t1.totalMax)}</td>
+                        <td style="border:1px solid #94a3b8;padding:4px 6px;text-align:center;">${formatNum(t2.totalScore)} / ${formatNum(t2.totalMax)}</td>
+                        <td style="border:1px solid #94a3b8;padding:4px 6px;text-align:center;">${formatNum(t3.totalScore)} / ${formatNum(t3.totalMax)}</td>
+                        <td style="border:1px solid #94a3b8;padding:4px 6px;text-align:center;font-weight:bold;background:#eff6ff;">${formatNum(allS)} / ${formatNum(allM)}</td>
                       </tr>`;
                   }).join('')}
                 </tbody>
@@ -1656,32 +1468,34 @@
             </div>`;
         } else {
           const tNum = Number(termChoice);
-          const items = cls.terms[tNum]?.items || [];
+          const items = (cls.terms[tNum] && cls.terms[tNum].items) || [];
           html += `
             <div id="gradesCopyBlock">
-              <h3 style="font-size:16px;font-weight:bold;margin-bottom:4px;">TERM ${tNum} GRADEBOOK — ${cls.grade} (${cls.section}) | ${cls.subject}</h3>
+              <h3 style="font-size:16px;font-weight:bold;margin-bottom:4px;">TERM ${tNum} ACTUAL GRADES — ${cls.grade} (${cls.section}) | ${cls.subject}</h3>
               <table style="border-collapse:collapse;width:100%;font-size:12px;font-family:Arial,sans-serif;">
                 <thead>
                   <tr style="background:#1e3a8a;color:#ffffff;">
                     <th style="border:1px solid #94a3b8;padding:6px;">#</th>
                     <th style="border:1px solid #94a3b8;padding:6px;text-align:left;">Learner's Name</th>
                     <th style="border:1px solid #94a3b8;padding:6px;">Sex</th>
-                    ${items.map(i => `<th style="border:1px solid #94a3b8;padding:6px;">${i.title}<br/><span style="font-size:10px;font-weight:normal;">(${i.hps})</span></th>`).join('')}
-                    <th style="border:1px solid #94a3b8;padding:6px;">Initial Grade</th>
-                    <th style="border:1px solid #94a3b8;padding:6px;">Term ${tNum} Grade</th>
+                    ${items.map(i => `<th style="border:1px solid #94a3b8;padding:6px;">${CATEGORY_LABELS[i.category] || i.category}: ${i.title}<br/><span style="font-size:10px;font-weight:normal;">(Max: ${formatNum(Number(i.hps))})</span></th>`).join('')}
+                    <th style="border:1px solid #94a3b8;padding:6px;">Term ${tNum} Total (Score/Max)</th>
                   </tr>
                 </thead>
                 <tbody>
                   ${students.map((st, idx) => {
-                    const { initial, transmuted } = computeStudentTermGrades(cls, tNum, st.id);
+                    const { totalScore, totalMax } = computeTermActualTotals(cls, tNum, st.id);
                     return `
                       <tr>
                         <td style="border:1px solid #94a3b8;padding:4px 6px;text-align:center;">${idx + 1}</td>
                         <td style="border:1px solid #94a3b8;padding:4px 8px;font-weight:600;">${st.name}</td>
                         <td style="border:1px solid #94a3b8;padding:4px 6px;text-align:center;">${st.sex}</td>
-                        ${items.map(i => `<td style="border:1px solid #94a3b8;padding:4px 6px;text-align:center;">${i.scores?.[st.id] ?? ''}</td>`).join('')}
-                        <td style="border:1px solid #94a3b8;padding:4px 6px;text-align:center;">${initial !== null ? initial.toFixed(2) : '—'}</td>
-                        <td style="border:1px solid #94a3b8;padding:4px 6px;text-align:center;font-weight:bold;background:#eff6ff;">${transmuted ?? '—'}</td>
+                        ${items.map(i => {
+                          const raw = i.scores?.[st.id];
+                          const cellText = (raw !== undefined && raw !== '') ? `${formatNum(Number(raw))} / ${formatNum(Number(i.hps))}` : `— / ${formatNum(Number(i.hps))}`;
+                          return `<td style="border:1px solid #94a3b8;padding:4px 6px;text-align:center;">${cellText}</td>`;
+                        }).join('')}
+                        <td style="border:1px solid #94a3b8;padding:4px 6px;text-align:center;font-weight:bold;background:#eff6ff;">${formatNum(totalScore)} / ${formatNum(totalMax)}</td>
                       </tr>`;
                   }).join('')}
                 </tbody>
@@ -1699,25 +1513,22 @@
         showToast(`Switch "What to Display" to include ${label} first.`);
         return;
       }
-
       const htmlContent = el.innerHTML;
       const plainText = el.innerText;
-
       try {
         if (navigator.clipboard && window.ClipboardItem) {
-          const blobHtml = new Blob([htmlContent], { type: 'text/html' });
-          const blobText = new Blob([plainText], { type: 'text/plain' });
           await navigator.clipboard.write([
-            new ClipboardItem({ 'text/html': blobHtml, 'text/plain': blobText })
+            new ClipboardItem({
+              'text/html': new Blob([htmlContent], { type: 'text/html' }),
+              'text/plain': new Blob([plainText], { type: 'text/plain' })
+            })
           ]);
           showToast(`✅ Copied ${label}! Paste directly (Ctrl+V) into Word or Excel.`);
           return;
         }
       } catch (err) {
-        console.warn('Rich clipboard write fallback:', err);
+        console.warn('Rich clipboard fallback:', err);
       }
-
-      // Fallback selection copy
       const range = document.createRange();
       range.selectNodeContents(el);
       const sel = window.getSelection();
@@ -1728,7 +1539,7 @@
       showToast(`✅ Copied ${label}! Paste directly into Word or Excel.`);
     }
 
-    // ---------- MODALS: TERM DURATIONS & SF2 INFO ----------
+    // ---------- MODALS ----------
     function openTermModal() {
       [1, 2, 3].forEach(t => {
         const d = appState.termDurations[t] || {};
@@ -1737,9 +1548,7 @@
       });
       document.getElementById('termModal').classList.remove('hidden');
     }
-    function closeTermModal() {
-      document.getElementById('termModal').classList.add('hidden');
-    }
+    function closeTermModal() { document.getElementById('termModal').classList.add('hidden'); }
     async function saveTermDurations() {
       [1, 2, 3].forEach(t => {
         appState.termDurations[t] = {
@@ -1769,9 +1578,7 @@
       document.getElementById('sf2PrincipalName').value = i.principalName || '';
       document.getElementById('sf2Modal').classList.remove('hidden');
     }
-    function closeSF2Modal() {
-      document.getElementById('sf2Modal').classList.add('hidden');
-    }
+    function closeSF2Modal() { document.getElementById('sf2Modal').classList.add('hidden'); }
     async function saveSF2Info() {
       appState.sf2Info = {
         schoolId: document.getElementById('sf2SchoolId').value.trim(),
@@ -1788,7 +1595,7 @@
       showToast('SF2 School Header details saved!');
     }
 
-    // ---------- JSON BACKUP / RESTORE & GOOGLE SHEETS SYNC ----------
+    // ---------- BACKUP & GOOGLE SHEETS SYNC ----------
     function exportBackupJSON() {
       const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
@@ -1804,8 +1611,7 @@
       const file = event.target.files[0];
       if (!file) return;
       try {
-        const text = await file.text();
-        const parsed = JSON.parse(text);
+        const parsed = JSON.parse(await file.text());
         if (!parsed || !Array.isArray(parsed.classrooms)) {
           showToast('Invalid backup file.');
           return;
@@ -1814,7 +1620,7 @@
         await saveAppState();
         showMainView();
         showToast('Backup restored successfully!');
-      } catch (err) {
+      } catch (_) {
         showToast('Failed to restore JSON backup.');
       }
       event.target.value = '';
@@ -1846,7 +1652,7 @@
         await saveAppState();
         document.getElementById('lastSyncText').textContent = `Last synced: ${appState.lastSync}`;
         return true;
-      } catch (err) {
+      } catch (_) {
         showToast('Sync error. Check your Web App URL and internet connection.');
         return false;
       }
@@ -1876,7 +1682,6 @@
       if (ok) showToast(`✅ Synced ${cls.grade} - ${cls.subject} to Google Sheets!`);
     }
 
-    // ---------- PWA INLINE MANIFEST & SERVICE WORKER ----------
     function setupOfflinePWA() {
       try {
         const manifest = {
@@ -1887,27 +1692,23 @@
           background_color: '#f1f5f9',
           theme_color: '#1e3a8a'
         };
-        const mBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
         const link = document.createElement('link');
         link.rel = 'manifest';
-        link.href = URL.createObjectURL(mBlob);
+        link.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: 'application/json' }));
         document.head.appendChild(link);
       } catch (_) {}
 
       const updateOnlineBadge = () => {
         const badge = document.getElementById('onlineStatusBadge');
-        if (navigator.onLine) {
-          badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span> Online & Offline-Ready`;
-        } else {
-          badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span> Offline Mode (Saved Locally)`;
-        }
+        badge.innerHTML = navigator.onLine
+          ? `<span class="w-2 h-2 rounded-full bg-emerald-400"></span> Online & Offline-Ready`
+          : `<span class="w-2 h-2 rounded-full bg-amber-400"></span> Offline Mode (Saved Locally)`;
       };
       window.addEventListener('online', updateOnlineBadge);
       window.addEventListener('offline', updateOnlineBadge);
       updateOnlineBadge();
     }
 
-    // ---------- INIT ----------
     (async function init() {
       await loadAppState();
       setupOfflinePWA();
